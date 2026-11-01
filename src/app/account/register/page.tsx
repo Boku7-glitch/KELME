@@ -4,7 +4,6 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useKelmeStore } from '../../../context/KelmeStoreContext';
-import { UI_STRINGS } from '../../../data/kelmeOfficialData';
 
 export default function RegisterPage() {
   const { lang, setUser } = useKelmeStore();
@@ -15,80 +14,82 @@ export default function RegisterPage() {
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
 
-  const t = UI_STRINGS[lang];
+  const isKa = lang === 'ka';
 
   const handleRegister = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.trim() || !password.trim()) return;
+    if (!email.trim()) return;
 
     setIsLoading(true);
     setTimeout(() => {
       setUser({
-        email,
+        email: email.trim(),
         name: `${firstName} ${lastName}`.trim() || email.split('@')[0],
       });
       setIsLoading(false);
-      router.push('/');
-    }, 500);
+      router.push('/account');
+    }, 400);
   };
 
   return (
-    <div className="max-w-md mx-auto px-4 py-20">
-      <div className="flex flex-col gap-8">
-        <div className="text-center flex flex-col gap-2">
-          <h1 className="kelme-heading text-[28px] sm:text-[34px] text-black">
-            {lang === 'ka' ? 'რეგისტრაცია' : 'Create Account'}
+    <div className="w-full max-w-[440px] mx-auto px-6 py-12 sm:py-20">
+      <div className="rounded-[20px] border border-[#e1e3e5] bg-white p-7 sm:p-9 shadow-[0_1px_3px_rgba(0,0,0,0.04)] flex flex-col gap-6">
+        <div>
+          <h1 className="kelme-heading text-[24px] sm:text-[26px] text-black font-bold">
+            {isKa ? 'რეგისტრაცია' : 'Create account'}
           </h1>
-          <p className="text-sm text-black/60">
-            {t.createAccountPrompt}
+          <p className="text-[14px] text-neutral-500 mt-1">
+            {isKa
+              ? 'დარეგისტრირდით შეკვეთების სამართავად.'
+              : 'Sign up to manage your orders and track shipments.'}
           </p>
         </div>
 
         <form onSubmit={handleRegister} className="flex flex-col gap-4">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-black mb-1.5">
-                {lang === 'ka' ? 'სახელი' : 'First Name'}
+              <label className="block text-[13px] font-medium text-black mb-1.5">
+                {isKa ? 'სახელი' : 'First name'}
               </label>
               <input
                 type="text"
                 value={firstName}
                 onChange={(e) => setFirstName(e.target.value)}
                 placeholder="John"
-                className="w-full px-4 py-3 border border-neutral-300 rounded-none text-sm outline-none focus:border-black"
+                className="w-full px-3.5 py-2.5 border border-[#babfc3] rounded-lg text-sm outline-none focus:border-[#005bd3] focus:ring-1 focus:ring-[#005bd3] transition-all"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-black mb-1.5">
-                {lang === 'ka' ? 'გვარი' : 'Last Name'}
+              <label className="block text-[13px] font-medium text-black mb-1.5">
+                {isKa ? 'გვარი' : 'Last name'}
               </label>
               <input
                 type="text"
                 value={lastName}
                 onChange={(e) => setLastName(e.target.value)}
                 placeholder="Doe"
-                className="w-full px-4 py-3 border border-neutral-300 rounded-none text-sm outline-none focus:border-black"
+                className="w-full px-3.5 py-2.5 border border-[#babfc3] rounded-lg text-sm outline-none focus:border-[#005bd3] focus:ring-1 focus:ring-[#005bd3] transition-all"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-black mb-1.5">
-              Email *
+            <label className="block text-[13px] font-medium text-black mb-1.5">
+              Email
             </label>
             <input
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="example@mail.com"
-              className="w-full px-4 py-3 border border-neutral-300 rounded-none text-sm outline-none focus:border-black"
+              placeholder="name@example.com"
+              className="w-full px-3.5 py-2.5 border border-[#babfc3] rounded-lg text-sm outline-none focus:border-[#005bd3] focus:ring-1 focus:ring-[#005bd3] transition-all"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-black mb-1.5">
-              {t.passwordPlaceholder} *
+            <label className="block text-[13px] font-medium text-black mb-1.5">
+              {isKa ? 'პაროლი' : 'Password'}
             </label>
             <input
               type="password"
@@ -96,35 +97,35 @@ export default function RegisterPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="w-full px-4 py-3 border border-neutral-300 rounded-none text-sm outline-none focus:border-black"
+              className="w-full px-3.5 py-2.5 border border-[#babfc3] rounded-lg text-sm outline-none focus:border-[#005bd3] focus:ring-1 focus:ring-[#005bd3] transition-all"
             />
           </div>
 
           <button
             type="submit"
             disabled={isLoading}
-            className="kelme-pill-btn w-full mt-3 py-3.5 justify-center font-bold text-sm uppercase tracking-wider disabled:opacity-50"
+            className="w-full mt-2 py-3 rounded-lg bg-[#005bd3] hover:bg-[#004bb3] text-white text-[14px] font-semibold transition-colors disabled:opacity-50 cursor-pointer shadow-xs"
           >
             {isLoading
-              ? lang === 'ka'
+              ? isKa
                 ? 'რეგისტრაცია...'
                 : 'Creating...'
-              : lang === 'ka'
-              ? 'ანგარიშის შექმნა'
-              : 'Create Account'}
+              : isKa
+              ? 'შექმნა'
+              : 'Create account'}
           </button>
         </form>
 
-        <div className="text-center pt-4 border-t border-neutral-200 flex flex-col gap-2">
-          <p className="text-sm text-black/70">
-            {lang === 'ka' ? 'უკვე გაქვთ ანგარიში?' : 'Already have an account?'}
+        <div className="text-center pt-4 border-t border-neutral-200">
+          <p className="text-[13px] text-neutral-500">
+            {isKa ? 'უკვე გაქვთ ანგარიში?' : 'Already have an account?'}{' '}
+            <Link
+              href="/account/login"
+              className="text-[#005bd3] hover:underline font-medium"
+            >
+              {isKa ? 'შესვლა' : 'Sign in'}
+            </Link>
           </p>
-          <Link
-            href="/account/login"
-            className="text-sm font-bold text-black hover:opacity-70 underline uppercase tracking-wider"
-          >
-            {t.loginBtn}
-          </Link>
         </div>
       </div>
     </div>

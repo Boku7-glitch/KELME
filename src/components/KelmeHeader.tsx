@@ -390,9 +390,9 @@ export default function KelmeHeader() {
               </div>
             </div>
 
-            {/* Account Icon (links to /account/login) */}
+            {/* Account Icon (links to /account) */}
             <Link
-              href="/account/login"
+              href={user ? '/account' : '/account'}
               className="hidden sm:inline-flex items-center justify-center hover:opacity-70 transition-opacity cursor-pointer p-1"
               aria-label="Account"
               title={user ? user.email : 'Account'}
@@ -695,11 +695,17 @@ export default function KelmeHeader() {
               </div>
 
               <Link
-                href="/account/login"
+                href="/account"
                 onClick={() => setMobileMenuOpen(false)}
                 className="kelme-heading text-sm text-black py-2 hover:opacity-70 flex items-center gap-2"
               >
-                <span>{lang === 'ka' ? 'შესვლა / რეგისტრაცია' : 'Sign In / Register'}</span>
+                <span>
+                  {user
+                    ? user.email
+                    : lang === 'ka'
+                    ? 'ანგარიში / პროფილი'
+                    : 'Account / Profile'}
+                </span>
               </Link>
             </div>
           </div>

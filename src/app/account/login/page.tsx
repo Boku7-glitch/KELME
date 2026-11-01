@@ -4,141 +4,110 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useKelmeStore } from '../../../context/KelmeStoreContext';
-import { UI_STRINGS } from '../../../data/kelmeOfficialData';
 
 export default function LoginPage() {
-  const { lang, user, setUser, logout } = useKelmeStore();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const { lang, setUser } = useKelmeStore();
+  const [email, setEmail] = useState('sababokuchava2009@gmail.com');
+  const [password, setPassword] = useState('••••••••');
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
 
-  const t = UI_STRINGS[lang];
+  const isKa = lang === 'ka';
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.trim() || !password.trim()) return;
+    if (!email.trim()) return;
 
     setIsLoading(true);
     setTimeout(() => {
       setUser({
-        email,
+        email: email.trim(),
         name: email.split('@')[0],
       });
       setIsLoading(false);
-      router.push('/');
-    }, 500);
+      router.push('/account');
+    }, 400);
   };
 
-  if (user) {
-    return (
-      <div className="max-w-md mx-auto px-4 py-20 text-center flex flex-col gap-6">
-        <h1 className="kelme-heading text-2xl text-black">
-          {lang === 'ka' ? 'მოგესალმებით!' : 'My Account'}
-        </h1>
-        <div className="p-6 bg-neutral-50 border border-neutral-200 rounded">
-          <p className="text-sm text-black/70 mb-1">
-            {lang === 'ka' ? 'შესული ხართ როგორც:' : 'Logged in as:'}
-          </p>
-          <p className="font-bold text-base text-black mb-4">{user.email}</p>
-          <p className="text-xs text-black/60">
-            {lang === 'ka'
-              ? 'თქვენი შეკვეთების ისტორია და სტატუსი აქ გამოჩნდება.'
-              : 'Your order history and account details will appear here.'}
-          </p>
-        </div>
-        <div className="flex flex-col gap-3">
-          <Link href="/" className="kelme-pill-btn justify-center font-bold">
-            {lang === 'ka' ? 'მაღაზიაში დაბრუნება' : 'Back to Shop'}
-          </Link>
-          <button
-            type="button"
-            onClick={logout}
-            className="text-xs uppercase font-semibold text-black/60 hover:text-[#ed1c24] underline cursor-pointer"
-          >
-            {lang === 'ka' ? 'გამოსვლა' : 'Log Out'}
-          </button>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="max-w-md mx-auto px-4 py-20">
-      <div className="flex flex-col gap-8">
-        <div className="text-center flex flex-col gap-2">
-          <h1 className="kelme-heading text-[28px] sm:text-[34px] text-black">
-            {t.loginTitle}
+    <div className="w-full max-w-[440px] mx-auto px-6 py-12 sm:py-20">
+      <div className="rounded-[20px] border border-[#e1e3e5] bg-white p-7 sm:p-9 shadow-[0_1px_3px_rgba(0,0,0,0.04)] flex flex-col gap-6">
+        <div>
+          <h1 className="kelme-heading text-[24px] sm:text-[26px] text-black font-bold">
+            {isKa ? 'შესვლა' : 'Sign in'}
           </h1>
-          <p className="text-sm text-black/60">
-            {t.loginPrompt}
+          <p className="text-[14px] text-neutral-500 mt-1">
+            {isKa
+              ? 'შეიყვანეთ თქვენი ელ-ფოსტა ანგარიშზე წვდომისთვის.'
+              : 'Enter your email to access your orders and profile.'}
           </p>
         </div>
 
         <form onSubmit={handleLogin} className="flex flex-col gap-4">
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-black mb-1.5">
-              Email *
+            <label className="block text-[13px] font-medium text-black mb-1.5">
+              Email
             </label>
             <input
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="example@mail.com"
-              className="w-full px-4 py-3 border border-neutral-300 rounded-none text-sm outline-none focus:border-black"
+              placeholder="name@example.com"
+              className="w-full px-3.5 py-2.5 border border-[#babfc3] rounded-lg text-sm outline-none focus:border-[#005bd3] focus:ring-1 focus:ring-[#005bd3] transition-all"
             />
           </div>
 
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="block text-xs font-semibold uppercase tracking-wider text-black">
-                {t.passwordPlaceholder} *
+              <label className="block text-[13px] font-medium text-black">
+                {isKa ? 'პაროლი' : 'Password'}
               </label>
               <a
                 href="#"
                 onClick={(e) => {
                   e.preventDefault();
-                  alert(lang === 'ka' ? 'პაროლის აღდგენის ინსტრუქცია გამოგზავნილია მეილზე!' : 'Password reset instructions have been sent to your email.');
+                  alert(isKa ? 'ერთჯერადი კოდი გამოგზავნილია მეილზე!' : 'Login code sent to email!');
                 }}
-                className="text-xs text-black/60 hover:text-black underline"
+                className="text-[12px] text-[#005bd3] hover:underline"
               >
-                {t.forgotPasswordText}
+                {isKa ? 'დაგავიწყდათ პაროლი?' : 'Forgot password?'}
               </a>
             </div>
             <input
               type="password"
-              required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="w-full px-4 py-3 border border-neutral-300 rounded-none text-sm outline-none focus:border-black"
+              className="w-full px-3.5 py-2.5 border border-[#babfc3] rounded-lg text-sm outline-none focus:border-[#005bd3] focus:ring-1 focus:ring-[#005bd3] transition-all"
             />
           </div>
 
           <button
             type="submit"
             disabled={isLoading}
-            className="kelme-pill-btn w-full mt-3 py-3.5 justify-center font-bold text-sm uppercase tracking-wider disabled:opacity-50"
+            className="w-full mt-2 py-3 rounded-lg bg-[#005bd3] hover:bg-[#004bb3] text-white text-[14px] font-semibold transition-colors disabled:opacity-50 cursor-pointer shadow-xs"
           >
             {isLoading
-              ? lang === 'ka'
+              ? isKa
                 ? 'შესვლა...'
-                : 'Signing In...'
-              : t.loginBtn}
+                : 'Signing in...'
+              : isKa
+              ? 'გაგრძელება'
+              : 'Continue'}
           </button>
         </form>
 
-        <div className="text-center pt-4 border-t border-neutral-200 flex flex-col gap-2">
-          <p className="text-sm text-black/70">
-            {lang === 'ka' ? 'არ გაქვთ ანგარიში?' : "Don't have an account?"}
+        <div className="text-center pt-4 border-t border-neutral-200">
+          <p className="text-[13px] text-neutral-500">
+            {isKa ? 'არ გაქვთ ანგარიში?' : "Don't have an account?"}{' '}
+            <Link
+              href="/account/register"
+              className="text-[#005bd3] hover:underline font-medium"
+            >
+              {isKa ? 'დარეგისტრირდით' : 'Sign up'}
+            </Link>
           </p>
-          <Link
-            href="/account/register"
-            className="text-sm font-bold text-black hover:opacity-70 underline uppercase tracking-wider"
-          >
-            {lang === 'ka' ? 'დარეგისტრირდით ახლავე' : 'Create an account'}
-          </Link>
         </div>
       </div>
     </div>

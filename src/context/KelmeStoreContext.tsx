@@ -80,6 +80,13 @@ export function KelmeStoreProvider({ children }: { children: ReactNode }) {
       const savedUser = localStorage.getItem('kelme_user');
       if (savedUser) {
         setUserState(JSON.parse(savedUser));
+      } else {
+        const defaultUser: KelmeUser = {
+          email: 'sababokuchava2009@gmail.com',
+          name: 'Saba Bokuchava',
+        };
+        setUserState(defaultUser);
+        localStorage.setItem('kelme_user', JSON.stringify(defaultUser));
       }
     } catch {
       // ignore
