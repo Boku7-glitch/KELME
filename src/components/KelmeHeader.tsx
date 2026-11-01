@@ -452,7 +452,10 @@ export default function KelmeHeader() {
                 />
               </svg>
               {cartCount > 0 && (
-                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#ed1c24] text-white text-[10px] font-bold flex items-center justify-center">
+                <span
+                  key={cartCount}
+                  className="kelme-badge-bounce absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#ed1c24] text-white text-[10px] font-bold flex items-center justify-center shadow-xs"
+                >
                   {cartCount}
                 </span>
               )}

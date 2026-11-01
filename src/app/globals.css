@@ -491,3 +491,71 @@ body {
 .kelme-modal-pop {
   animation: kelmePopIn 0.35s cubic-bezier(0.645, 0.045, 0.355, 1) forwards;
 }
+
+/* ==========================================================================
+   ENHANCED FLUID ANIMATIONS (Tabs, Cards, Cart Bounce & Micro-Interactions)
+   ========================================================================== */
+
+@keyframes kelmeTabFadeSlide {
+  0% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.kelme-tab-enter {
+  animation: kelmeTabFadeSlide 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes kelmeCartBadgeBounce {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.35);
+  }
+}
+
+.kelme-badge-bounce {
+  animation: kelmeCartBadgeBounce 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+/* Smooth Interactive Card Hover */
+.kelme-product-card {
+  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.kelme-product-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
+}
+
+.kelme-product-card-img {
+  transition: transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.kelme-product-card:hover .kelme-product-card-img {
+  transform: scale(1.05);
+}
+
+/* Shimmer pulse for badges */
+@keyframes kelmeBadgeShimmer {
+  0% {
+    opacity: 0.9;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.9;
+  }
+}
+
+.kelme-badge-pulse {
+  animation: kelmeBadgeShimmer 2s ease-in-out infinite;
+}
+

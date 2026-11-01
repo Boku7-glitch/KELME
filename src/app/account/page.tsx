@@ -5,8 +5,16 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useKelmeStore } from '../../context/KelmeStoreContext';
 
+interface SavedOrder {
+  id: string;
+  date: string;
+  total: number;
+  status: string;
+  itemsCount: number;
+}
+
 export default function AccountDashboardPage() {
-  const { user, setUser, logout, lang } = useKelmeStore();
+  const { user, setUser, logout, lang, formatMoney } = useKelmeStore();
   const [activeTab, setActiveTab] = useState<'orders' | 'profile'>('orders');
   const [marketingEmail, setMarketingEmail] = useState(true);
   const [isEditingContact, setIsEditingContact] = useState(false);
@@ -14,6 +22,7 @@ export default function AccountDashboardPage() {
   const [addresses, setAddresses] = useState<string[]>([]);
   const [isAddingAddress, setIsAddingAddress] = useState(false);
   const [newAddress, setNewAddress] = useState('');
+  const [orders, setOrders] = useState<SavedOrder[]>([]);
   const router = useRouter();
 
   const isKa = lang === 'ka';
@@ -28,6 +37,15 @@ export default function AccountDashboardPage() {
       setContactEmail('sababokuchava2009@gmail.com');
     } else {
       setContactEmail(user.email);
+    }
+
+    try {
+      const savedOrders = localStorage.getItem('kelme_user_orders');
+      if (savedOrders) {
+        setOrders(JSON.parse(savedOrders));
+      }
+    } catch {
+      // ignore
     }
   }, [user, setUser]);
 
@@ -57,111 +75,176 @@ export default function AccountDashboardPage() {
   };
 
   const displayEmail = user?.email || contactEmail;
+  const displayName = user?.name || displayEmail.split('@')[0];
 
   return (
     <div className="w-full max-w-[1100px] mx-auto px-6 py-8 sm:py-12">
       <div className="grid grid-cols-1 md:grid-cols-[180px_1fr] gap-10 lg:gap-16 items-start">
         {/* Left Navigation: Orders & Profile */}
-        <nav className="flex md:flex-col gap-6 md:gap-4 text-[15px] border-b md:border-b-0 pb-4 md:pb-0 border-neutral-200">
+        <nav className="flex md:flex-col gap-6 md:gap-3 text-[15px] border-b md:border-b-0 pb-4 md:pb-0 border-neutral-200">
           <button
             type="button"
             onClick={() => setActiveTab('orders')}
-            className={`text-left transition-colors cursor-pointer ${
+            className={`text-left py-1.5 transition-all duration-200 cursor-pointer flex items-center gap-2 ${
               activeTab === 'orders'
-                ? 'font-bold text-black'
-                : 'text-neutral-500 hover:text-black font-normal'
+                ? 'font-bold text-black translate-x-1'
+                : 'text-neutral-500 hover:text-black font-normal hover:translate-x-0.5'
             }`}
           >
-            {isKa ? 'შეკვეთები' : 'Orders'}
+            <span
+              className={`w-1.5 h-1.5 rounded-full transition-opacity ${
+                activeTab === 'orders' ? 'bg-[#005bd3] opacity-100' : 'opacity-0'
+              }`}
+            />
+            <span>{isKa ? 'შეკვეთები' : 'Orders'}</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('profile')}
-            className={`text-left transition-colors cursor-pointer ${
+            className={`text-left py-1.5 transition-all duration-200 cursor-pointer flex items-center gap-2 ${
               activeTab === 'profile'
-                ? 'font-bold text-black'
-                : 'text-neutral-500 hover:text-black font-normal'
+                ? 'font-bold text-black translate-x-1'
+                : 'text-neutral-500 hover:text-black font-normal hover:translate-x-0.5'
             }`}
           >
-            {isKa ? 'პროფილი' : 'Profile'}
+            <span
+              className={`w-1.5 h-1.5 rounded-full transition-opacity ${
+                activeTab === 'profile' ? 'bg-[#005bd3] opacity-100' : 'opacity-0'
+              }`}
+            />
+            <span>{isKa ? 'პროფილი' : 'Profile'}</span>
           </button>
         </nav>
 
         {/* Right Content Area */}
         <div className="w-full max-w-[640px]">
           {/* =========================================================
-              VIEW 1: ORDERS (Matches media_1793566006564_2876d1d2.png)
+              VIEW 1: ORDERS (Clean, Modern & Fully Animated)
              ========================================================= */}
           {activeTab === 'orders' && (
-            <div className="flex flex-col gap-8">
-              {/* Welcome Ready to shop Card */}
-              <div className="w-full rounded-[20px] border border-[#e1e3e5] bg-white p-6 sm:p-8 shadow-[0_1px_3px_rgba(0,0,0,0.04)] relative overflow-hidden">
-                <div className="flex items-start justify-between gap-4 mb-8">
-                  <div>
-                    <h2 className="kelme-heading text-[22px] sm:text-[24px] text-black font-bold leading-tight">
-                      {isKa ? 'მოგესალმებით' : 'Welcome'}
-                    </h2>
-                    <p className="text-[15px] text-neutral-500 mt-0.5">
-                      {isKa ? 'მზად ხართ საყიდლებისთვის?' : 'Ready to shop?'}
+            <div key="orders" className="kelme-tab-enter flex flex-col gap-8">
+              {/* Ready to Shop Card */}
+              <div className="w-full rounded-[20px] border border-[#e1e3e5] bg-gradient-to-br from-white via-neutral-50/40 to-neutral-100/30 p-6 sm:p-8 shadow-[0_2px_8px_rgba(0,0,0,0.04)] relative overflow-hidden transition-all duration-300 hover:shadow-[0_4px_16px_rgba(0,0,0,0.06)]">
+                {/* Decorative subtle background circle */}
+                <div className="absolute -right-12 -top-12 w-44 h-44 rounded-full bg-blue-50/50 pointer-events-none blur-2xl" />
+
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 relative z-10">
+                  <div className="flex flex-col gap-1">
+                    <div className="flex items-center gap-2">
+                      <span className="w-2 h-2 rounded-full bg-[#005bd3] animate-pulse" />
+                      <h2 className="kelme-heading text-[22px] sm:text-[24px] text-black font-bold leading-tight">
+                        {isKa ? `მოგესალმებით, ${displayName}!` : `Welcome, ${displayName}!`}
+                      </h2>
+                    </div>
+                    <p className="text-[14px] sm:text-[15px] text-neutral-600 max-w-sm leading-relaxed">
+                      {isKa
+                        ? 'მზად ხართ საყიდლებისთვის? აღმოაჩინეთ KELME-ს ოფიციალური სპორტული კოლექცია.'
+                        : 'Ready to shop? Discover our official futsal footwear, running shoes, and kits.'}
                     </p>
                   </div>
 
                   <Link
                     href="/collections/zapatillas-futbol-sala"
-                    className="inline-flex items-center justify-center rounded-full bg-[#005bd3] hover:bg-[#004bb3] text-white text-[13px] font-semibold px-5 py-2.5 transition-colors shadow-xs"
+                    className="group self-start sm:self-center inline-flex items-center justify-center gap-2 rounded-full bg-[#005bd3] hover:bg-[#004bb3] text-white text-[13px] font-semibold px-6 py-3 transition-all duration-200 hover:scale-[1.03] active:scale-[0.98] shadow-sm shrink-0"
                   >
-                    {isKa ? 'მაღაზიაში გადასვლა' : 'Shop now'}
+                    <span>{isKa ? 'მაღაზიაში გადასვლა' : 'Shop now'}</span>
+                    <span className="transform group-hover:translate-x-1 transition-transform duration-200">
+                      →
+                    </span>
                   </Link>
                 </div>
 
-                {/* 5 Product Images Row Peeking at Bottom */}
-                <div className="flex items-end justify-between gap-2 sm:gap-4 pt-4 -mb-6 sm:-mb-8 overflow-hidden select-none">
-                  {/* 1. Black/White Kelme Sneaker */}
-                  <div className="w-[18%] aspect-square flex items-end justify-center transform -rotate-12 translate-y-3">
-                    <img
-                      src="https://kelme.com/cdn/shop/files/55031-1126_1.jpg?v=1763143195&width=300"
-                      alt="Kelme Sneaker"
-                      className="w-full h-auto object-contain drop-shadow-sm"
-                    />
+                {/* 3 Value Pillars */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-6 mt-6 border-t border-neutral-200/60 text-xs text-neutral-600 relative z-10">
+                  <div className="flex items-center gap-2">
+                    <span className="w-6 h-6 rounded-full bg-neutral-100 flex items-center justify-center text-black font-bold text-[11px] shrink-0">
+                      ✓
+                    </span>
+                    <span>{isKa ? '100% ორიგინალი' : '100% Authentic'}</span>
                   </div>
-
-                  {/* 2. Red Athletic Shirt */}
-                  <div className="w-[20%] aspect-square flex items-end justify-center transform translate-y-2">
-                    <img
-                      src="https://kelme.com/cdn/shop/files/HOME_KIT_1.jpg?v=1763143195&width=300"
-                      alt="Kelme Red Shirt"
-                      className="w-full h-auto object-contain drop-shadow-sm"
-                    />
+                  <div className="flex items-center gap-2">
+                    <span className="w-6 h-6 rounded-full bg-neutral-100 flex items-center justify-center text-black font-bold text-[11px] shrink-0">
+                      ⚡
+                    </span>
+                    <span>{isKa ? 'უფასო მიტანა 150₾-დან' : 'Free Shipping 50€+'}</span>
                   </div>
-
-                  {/* 3. Black Jacket with Green Stripes */}
-                  <div className="w-[22%] aspect-square flex items-end justify-center transform translate-y-2">
-                    <img
-                      src="https://kelme.com/cdn/shop/files/Ignite_Post_Blanca.png?v=1763143195&width=300"
-                      alt="Kelme Training Jacket"
-                      className="w-full h-auto object-contain drop-shadow-sm"
-                    />
-                  </div>
-
-                  {/* 4. Retro Yellow/Orange Trainer */}
-                  <div className="w-[19%] aspect-square flex items-end justify-center transform rotate-6 translate-y-3">
-                    <img
-                      src="https://kelme.com/cdn/shop/files/55986-9933_1.jpg?v=1767614076&width=300"
-                      alt="Kelme Precision"
-                      className="w-full h-auto object-contain drop-shadow-sm"
-                    />
-                  </div>
-
-                  {/* 5. Black Track Top with Stripe */}
-                  <div className="w-[18%] aspect-square flex items-end justify-center transform rotate-12 translate-y-4">
-                    <img
-                      src="https://kelme.com/cdn/shop/files/55144-4021_1.jpg?v=1763142753&width=300"
-                      alt="Kelme Final Elastic"
-                      className="w-full h-auto object-contain drop-shadow-sm"
-                    />
+                  <div className="flex items-center gap-2">
+                    <span className="w-6 h-6 rounded-full bg-neutral-100 flex items-center justify-center text-black font-bold text-[11px] shrink-0">
+                      ↺
+                    </span>
+                    <span>{isKa ? '14-დღიანი დაბრუნება' : '14-Day Returns'}</span>
                   </div>
                 </div>
+              </div>
+
+              {/* Order History Section */}
+              <div className="flex flex-col gap-4">
+                <h3 className="text-[16px] font-bold text-black">
+                  {isKa ? 'შეკვეთების ისტორია' : 'Order history'}
+                </h3>
+
+                {orders.length > 0 ? (
+                  <div className="flex flex-col gap-3">
+                    {orders.map((ord) => (
+                      <div
+                        key={ord.id}
+                        className="rounded-[16px] border border-[#e1e3e5] bg-white p-5 flex items-center justify-between shadow-xs hover:border-black/30 transition-colors"
+                      >
+                        <div className="flex flex-col gap-1">
+                          <span className="kelme-heading text-sm font-bold text-black">
+                            {ord.id}
+                          </span>
+                          <span className="text-xs text-neutral-500">
+                            {ord.date} • {ord.itemsCount} {isKa ? 'პროდუქტი' : 'items'}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-4">
+                          <span className="text-xs px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-medium">
+                            {ord.status}
+                          </span>
+                          <span className="font-bold text-sm text-[#ed1c24]">
+                            {formatMoney(ord.total)}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="rounded-[20px] border border-dashed border-[#d0d3d6] bg-neutral-50/60 p-8 sm:p-10 flex flex-col items-center justify-center text-center gap-3">
+                    <div className="w-12 h-12 rounded-full bg-white border border-neutral-200 flex items-center justify-center text-neutral-400 mb-1">
+                      <svg
+                        width="24"
+                        height="24"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                      >
+                        <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+                        <path d="M3 6h18" />
+                        <path d="M16 10a4 4 0 0 1-8 0" />
+                      </svg>
+                    </div>
+
+                    <h4 className="text-[15px] font-bold text-black">
+                      {isKa ? 'შეკვეთები ჯერ არ გაქვთ' : 'No orders yet'}
+                    </h4>
+
+                    <p className="text-xs text-neutral-500 max-w-xs leading-relaxed">
+                      {isKa
+                        ? 'როდესაც განათავსებთ შეკვეთას, მისი სტატუსი და მიწოდების დეტალები აქ რეალურ დროში გამოჩნდება.'
+                        : 'When you place an order, you will be able to track your delivery status and view invoices here.'}
+                    </p>
+
+                    <Link
+                      href="/collections/zapatillas-futbol-sala"
+                      className="mt-2 text-xs font-semibold text-[#005bd3] hover:underline"
+                    >
+                      {isKa ? 'კოლექციების დათვალიერება →' : 'Explore Collections →'}
+                    </Link>
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -170,7 +253,7 @@ export default function AccountDashboardPage() {
               VIEW 2: PROFILE (Matches media_1793566026565_7585127b.png)
              ========================================================= */}
           {activeTab === 'profile' && (
-            <div className="flex flex-col gap-6">
+            <div key="profile" className="kelme-tab-enter flex flex-col gap-6">
               {/* Section 1: Contact */}
               <div className="flex flex-col gap-2">
                 <div className="flex items-center justify-between">
@@ -186,7 +269,7 @@ export default function AccountDashboardPage() {
                   </button>
                 </div>
 
-                <div className="rounded-[16px] border border-[#e1e3e5] bg-white px-5 py-3.5 flex items-center justify-between">
+                <div className="rounded-[16px] border border-[#e1e3e5] bg-white px-5 py-3.5 flex items-center justify-between shadow-xs transition-all duration-200">
                   {isEditingContact ? (
                     <form onSubmit={handleSaveContact} className="flex items-center gap-3 w-full">
                       <input
@@ -194,11 +277,11 @@ export default function AccountDashboardPage() {
                         required
                         value={contactEmail}
                         onChange={(e) => setContactEmail(e.target.value)}
-                        className="flex-1 text-sm text-black border border-neutral-300 rounded px-2.5 py-1 outline-none focus:border-black"
+                        className="flex-1 text-sm text-black border border-neutral-300 rounded px-2.5 py-1.5 outline-none focus:border-black"
                       />
                       <button
                         type="submit"
-                        className="text-xs bg-[#005bd3] text-white px-3 py-1.5 rounded font-semibold hover:bg-[#004bb3]"
+                        className="text-xs bg-[#005bd3] hover:bg-[#004bb3] text-white px-4 py-1.5 rounded-lg font-semibold transition-colors"
                       >
                         {isKa ? 'შენახვა' : 'Save'}
                       </button>
@@ -232,7 +315,7 @@ export default function AccountDashboardPage() {
                 </div>
 
                 {isAddingAddress ? (
-                  <form onSubmit={handleAddAddress} className="rounded-[16px] border border-[#e1e3e5] bg-white p-4 flex flex-col gap-3">
+                  <form onSubmit={handleAddAddress} className="rounded-[16px] border border-[#e1e3e5] bg-white p-4 flex flex-col gap-3 shadow-xs">
                     <input
                       type="text"
                       required
@@ -244,14 +327,14 @@ export default function AccountDashboardPage() {
                     <div className="flex justify-end gap-2">
                       <button
                         type="submit"
-                        className="text-xs bg-[#005bd3] text-white px-4 py-1.5 rounded font-semibold hover:bg-[#004bb3]"
+                        className="text-xs bg-[#005bd3] hover:bg-[#004bb3] text-white px-4 py-1.5 rounded font-semibold transition-colors"
                       >
                         {isKa ? 'დამატება' : 'Add Address'}
                       </button>
                     </div>
                   </form>
                 ) : (
-                  <div className="rounded-[16px] border border-[#e1e3e5] bg-white px-5 py-3.5 flex items-center gap-3.5 text-neutral-600">
+                  <div className="rounded-[16px] border border-[#e1e3e5] bg-white px-5 py-3.5 flex items-center gap-3.5 text-neutral-600 shadow-xs">
                     <svg
                       width="18"
                       height="18"
@@ -284,7 +367,7 @@ export default function AccountDashboardPage() {
                   {isKa ? 'მარკეტინგული პარამეტრები' : 'Marketing preferences'}
                 </h3>
 
-                <div className="rounded-[16px] border border-[#e1e3e5] bg-white px-5 py-3.5 flex items-center justify-between">
+                <div className="rounded-[16px] border border-[#e1e3e5] bg-white px-5 py-3.5 flex items-center justify-between shadow-xs">
                   <div className="flex items-center gap-3">
                     <svg
                       width="18"
@@ -305,18 +388,18 @@ export default function AccountDashboardPage() {
                     </span>
                   </div>
 
-                  {/* Modern Toggle Switch with Checkmark */}
+                  {/* Modern Toggle Switch with Checkmark & Spring Animation */}
                   <button
                     type="button"
                     onClick={() => setMarketingEmail((v) => !v)}
                     role="switch"
                     aria-checked={marketingEmail}
-                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-200 ease-in-out focus:outline-none ${
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-250 ease-out focus:outline-none ${
                       marketingEmail ? 'bg-[#005bd3]' : 'bg-neutral-300'
                     }`}
                   >
                     <span
-                      className={`pointer-events-none flex items-center justify-center h-5 w-5 rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out mt-0.5 ${
+                      className={`pointer-events-none flex items-center justify-center h-5 w-5 rounded-full bg-white shadow-sm ring-0 transition duration-250 ease-out mt-0.5 ${
                         marketingEmail ? 'translate-x-[22px]' : 'translate-x-0.5'
                       }`}
                     >
@@ -347,7 +430,7 @@ export default function AccountDashboardPage() {
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="rounded-lg border border-[#babfc3] bg-white px-4 py-2 text-[13px] font-medium text-black hover:bg-neutral-50 transition-colors shadow-xs cursor-pointer"
+                  className="rounded-lg border border-[#babfc3] bg-white px-4 py-2 text-[13px] font-medium text-black hover:bg-neutral-50 active:scale-95 transition-all shadow-xs cursor-pointer"
                 >
                   {isKa ? 'გამოსვლა' : 'Sign out'}
                 </button>

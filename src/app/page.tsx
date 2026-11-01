@@ -109,7 +109,7 @@ export default function KelmeOfficialPage() {
                     alt={slideTitle}
                     fetchPriority="high"
                     loading="eager"
-                    className="w-full h-full object-cover object-center"
+                    className="w-full h-full object-cover object-center kelme-slide-active-img"
                   />
                 </picture>
 
@@ -127,7 +127,7 @@ export default function KelmeOfficialPage() {
                       : ''
                   }`}
                 >
-                  <div className="max-w-2xl flex flex-col items-center gap-4 sm:gap-6">
+                  <div className="max-w-2xl flex flex-col items-center gap-4 sm:gap-6 kelme-slide-active-prose">
                     <h1 className="kelme-heading text-white text-[28px] sm:text-[40px] lg:text-[52px] leading-[1.05] tracking-tight drop-shadow-md">
                       {slideTitle}
                     </h1>
@@ -138,10 +138,10 @@ export default function KelmeOfficialPage() {
                       </p>
                     )}
 
-                    <div className="pt-2">
+                    <div className="pt-2 kelme-slide-active-btn">
                       <Link
                         href={slide.buttonHref}
-                        className="kelme-pill-btn kelme-pill-btn-hero"
+                        className="kelme-pill-btn kelme-pill-btn-hero hover:scale-105 active:scale-95 transition-all duration-200"
                         style={
                           {
                             '--btn-bg': slide.buttonBg,

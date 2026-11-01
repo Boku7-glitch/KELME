@@ -99,42 +99,42 @@ export default function KelmeProductCard({
 
   return (
     <div
-      className={`group/card flex flex-col gap-4 ${
+      className={`group/card flex flex-col gap-4 transition-all duration-300 ease-out hover:-translate-y-1.5 ${
         revealed ? 'kelme-card-revealed' : 'kelme-card-hidden'
       } ${className}`}
       style={animationDelay ? { animationDelay } : undefined}
     >
-      <div className="relative aspect-square w-full bg-white overflow-hidden border border-neutral-100/50">
-        {/* Red Sale Badge */}
+      <div className="relative aspect-square w-full bg-white overflow-hidden border border-neutral-100/70 shadow-xs hover:shadow-md transition-shadow duration-300">
+        {/* Red Sale Badge with subtle shimmer */}
         {product.badge && (
           <div className="absolute top-2 left-2 z-10 pointer-events-none">
-            <span className="bg-[#ed1c24] text-white kelme-heading text-[11px] px-1.5 py-0.5 block leading-tight">
+            <span className="bg-[#ed1c24] text-white kelme-heading text-[11px] px-2 py-0.5 block leading-tight shadow-xs kelme-badge-pulse">
               {product.badge}
             </span>
           </div>
         )}
 
-        {/* Primary + Secondary Hover Image navigating to PDP */}
+        {/* Primary + Secondary Hover Image navigating to PDP with smooth zoom */}
         <Link
           href={`/products/${product.handle}`}
-          className="block w-full h-full relative cursor-pointer"
+          className="block w-full h-full relative cursor-pointer overflow-hidden"
           aria-label={title}
         >
           <img
             src={product.primaryImg}
             alt={title}
             loading="lazy"
-            className="w-full h-full object-contain transition-opacity duration-100 ease-in-out group-hover/card:opacity-0"
+            className="w-full h-full object-contain transition-all duration-300 ease-out group-hover/card:opacity-0 group-hover/card:scale-105"
           />
           <img
             src={product.secondaryImg || product.primaryImg}
             alt={title}
             loading="lazy"
-            className="w-full h-full object-contain absolute inset-0 opacity-0 transition-opacity duration-100 ease-in-out group-hover/card:opacity-100"
+            className="w-full h-full object-contain absolute inset-0 opacity-0 transition-all duration-300 ease-out group-hover/card:opacity-100 group-hover/card:scale-105"
           />
         </Link>
 
-        {/* Quick-Add Plus Button (rotates 90deg on hover) */}
+        {/* Quick-Add Plus Button (rotates 90deg and scales on hover) */}
         <button
           type="button"
           onClick={(e) => {
@@ -143,7 +143,7 @@ export default function KelmeProductCard({
             openQuickBuy(product);
           }}
           aria-label={t.chooseOptionsAria}
-          className="kelme-quick-add-btn absolute bottom-2 left-1/2 -translate-x-1/2 z-10 cursor-pointer"
+          className="kelme-quick-add-btn absolute bottom-3 left-1/2 -translate-x-1/2 z-10 cursor-pointer hover:scale-110 active:scale-95 transition-all duration-200"
         >
           <svg
             aria-hidden="true"

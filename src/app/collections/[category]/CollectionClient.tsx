@@ -174,8 +174,13 @@ export default function CollectionClient({ category }: { category: string }) {
         {/* Product Grid */}
         {sortedProducts.length > 0 ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8">
-            {sortedProducts.map((product) => (
-              <KelmeProductCard key={product.id} product={product} />
+            {sortedProducts.map((product, idx) => (
+              <KelmeProductCard
+                key={product.id}
+                product={product}
+                revealed={true}
+                animationDelay={`${Math.min(idx * 0.04, 0.4)}s`}
+              />
             ))}
           </div>
         ) : (
