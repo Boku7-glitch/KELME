@@ -1,11 +1,17 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import Providers from '../components/Providers';
+import KelmeShell from '../components/KelmeShell';
 
 export const metadata: Metadata = {
-  title: 'Kelme Spain | Official Store of Sportswear, Footwear, and Accessories',
+  title: 'KELME Georgia | Official Store of Sportswear, Footwear & Accessories',
   description:
-    'Discover the official Kelme store. Buy futsal shoes, running shoes, football boots, sportswear, and official kits.',
+    'Discover official Kelme store in Georgia. Premium futsal shoes, running shoes, football boots, sportswear, and official team kits.',
+  icons: {
+    icon: '/favicon.svg',
+    shortcut: '/favicon.svg',
+    apple: '/favicon.svg',
+  },
 };
 
 export default function RootLayout({
@@ -25,7 +31,9 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-full flex flex-col bg-white text-[#000000]">
-        <Providers>{children}</Providers>
+        <Providers>
+          <KelmeShell>{children}</KelmeShell>
+        </Providers>
       </body>
     </html>
   );
