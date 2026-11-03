@@ -15,8 +15,6 @@ export default function KelmeHeader() {
   const {
     lang,
     setLang,
-    selectedCountry,
-    setSelectedCountry,
     cartCount,
     setIsCartOpen,
     setIsSearchOpen,
@@ -26,18 +24,11 @@ export default function KelmeHeader() {
   const [announcementIdx, setAnnouncementIdx] = useState(0);
   const [activeNav, setActiveNav] = useState<string | null>(null);
   const [activeSubDropdown, setActiveSubDropdown] = useState<string | null>(null);
-  const [countryPopoverOpen, setCountryPopoverOpen] = useState(false);
-  const [langPopoverOpen, setLangPopoverOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileExpandedItem, setMobileExpandedItem] = useState<string | null>(null);
 
   const navItems = KELME_NAV_ITEMS_BY_LANG[lang];
   const announcementMessages = ANNOUNCEMENT_MESSAGES_BY_LANG[lang];
-  const currentLangOption =
-    LANGUAGES_OPTIONS.find((o) => o.code === lang) || LANGUAGES_OPTIONS[0];
-
-  const getCountryName = (c: (typeof COUNTRIES_LIST)[0]) =>
-    lang === 'ka' ? c.nameKa : c.name;
 
   // Auto-rotate announcement bar every 4s
   useEffect(() => {
@@ -263,131 +254,48 @@ export default function KelmeHeader() {
             </nav>
           </div>
 
-          {/* Right: Country, Language, Account, Search, Cart */}
-          <div className="flex items-center justify-end gap-3.5 sm:gap-5">
-            <div className="hidden xl:flex items-center gap-5">
-              {/* Country Selector */}
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCountryPopoverOpen((v) => !v);
-                    setLangPopoverOpen(false);
-                  }}
-                  className="kelme-heading text-[12px] text-[#231f20] hover:opacity-70 flex items-center gap-2 cursor-pointer transition-opacity"
-                >
-                  <img
-                    src={selectedCountry.code === 'GE' ? 'https://flagcdn.com/w40/ge.png' : 'https://flagcdn.com/w40/es.png'}
-                    alt={getCountryName(selectedCountry as any)}
-                    width={20}
-                    height={15}
-                    className="w-5 h-[15px] object-cover rounded-[1px]"
-                  />
-                  <span>
-                    {getCountryName(selectedCountry as any)} ({selectedCountry.currency})
-                  </span>
-                  <svg
-                    aria-hidden="true"
-                    focusable="false"
-                    fill="none"
-                    width="10"
-                    viewBox="0 0 10 10"
-                  >
-                    <path
-                      d="m1 3 4 4 4-4"
-                      stroke="currentColor"
-                      strokeLinecap="square"
-                    />
-                  </svg>
-                </button>
+          {/* Right: Country / Currency Info, Language Toggle (KA | EN), Account, Search, Cart */}
+          <div className="flex items-center justify-end gap-3 sm:gap-4 lg:gap-5">
+            {/* Georgia Store Badge */}
+            <div className="hidden xl:flex items-center gap-2 py-1 px-2.5 bg-neutral-50 border border-neutral-200 rounded-sm">
+              <img
+                src="https://flagcdn.com/w40/ge.png"
+                alt="Georgia"
+                width={18}
+                height={13}
+                className="w-[18px] h-[13px] object-cover rounded-[1px] shadow-xs"
+              />
+              <span className="kelme-heading text-[11px] tracking-wider text-black font-semibold">
+                GEL (₾)
+              </span>
+            </div>
 
-                {countryPopoverOpen && (
-                  <div className="kelme-mega-menu-enter absolute right-0 top-full mt-3 bg-white border border-[#d9d9d9] shadow-lg py-2 w-56 z-50">
-                    {COUNTRIES_LIST.map((c) => (
-                      <button
-                        key={c.code}
-                        type="button"
-                        onClick={() => {
-                          setSelectedCountry(c);
-                          setCountryPopoverOpen(false);
-                        }}
-                        className="w-full px-4 py-2 text-left text-[14px] text-black/65 hover:text-black transition-colors flex items-center gap-2.5 cursor-pointer"
-                      >
-                        <img
-                          src={c.flag}
-                          alt={getCountryName(c)}
-                          width={20}
-                          height={15}
-                          className="w-5 h-[15px] object-cover"
-                        />
-                        <span>
-                          {getCountryName(c)} ({c.currency})
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Language Selector (EN / KA) */}
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLangPopoverOpen((v) => !v);
-                    setCountryPopoverOpen(false);
-                  }}
-                  className="kelme-heading text-[12px] text-[#231f20] hover:opacity-70 flex items-center gap-1.5 cursor-pointer transition-opacity"
-                >
-                  <span>{currentLangOption.label}</span>
-                  <svg
-                    aria-hidden="true"
-                    focusable="false"
-                    fill="none"
-                    width="10"
-                    viewBox="0 0 10 10"
-                  >
-                    <path
-                      d="m1 3 4 4 4-4"
-                      stroke="currentColor"
-                      strokeLinecap="square"
-                    />
-                  </svg>
-                </button>
-
-                {langPopoverOpen && (
-                  <div className="kelme-mega-menu-enter absolute right-0 top-full mt-3 bg-white border border-[#d9d9d9] shadow-lg py-2 w-36 z-50">
-                    {LANGUAGES_OPTIONS.map((opt) => (
-                      <button
-                        key={opt.code}
-                        type="button"
-                        onClick={() => {
-                          setLang(opt.code);
-                          if (opt.code === 'ka' && selectedCountry.code === 'ES') {
-                            const ge = COUNTRIES_LIST.find((c) => c.code === 'GE');
-                            if (ge) setSelectedCountry(ge);
-                          } else if (opt.code === 'en' && selectedCountry.code === 'GE') {
-                            const es = COUNTRIES_LIST.find((c) => c.code === 'ES');
-                            if (es) setSelectedCountry(es);
-                          }
-                          setLangPopoverOpen(false);
-                          setActiveNav(null);
-                        }}
-                        className={`w-full px-4 py-2 text-left text-[14px] transition-colors cursor-pointer flex items-center justify-between ${
-                          lang === opt.code
-                            ? 'text-black font-bold bg-black/[0.03]'
-                            : 'text-black/65 hover:text-black'
-                        }`}
-                      >
-                        <span>{opt.label}</span>
-                        {lang === opt.code && (
-                          <span className="text-[11px]">✓</span>
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
+            {/* Language Switcher (KA | EN only) */}
+            <div className="hidden sm:flex items-center border border-neutral-300 rounded-sm overflow-hidden p-0.5 bg-neutral-100">
+              <button
+                type="button"
+                onClick={() => setLang('ka')}
+                className={`px-2.5 py-1 text-[11px] font-bold tracking-wider transition-all cursor-pointer rounded-xs ${
+                  lang === 'ka'
+                    ? 'bg-black text-white shadow-xs'
+                    : 'text-black/60 hover:text-black bg-transparent'
+                }`}
+                aria-label="ქართული ენა"
+              >
+                ქარ
+              </button>
+              <button
+                type="button"
+                onClick={() => setLang('en')}
+                className={`px-2.5 py-1 text-[11px] font-bold tracking-wider transition-all cursor-pointer rounded-xs ${
+                  lang === 'en'
+                    ? 'bg-black text-white shadow-xs'
+                    : 'text-black/60 hover:text-black bg-transparent'
+                }`}
+                aria-label="English Language"
+              >
+                ENG
+              </button>
             </div>
 
             {/* Account Icon (links to /account) */}

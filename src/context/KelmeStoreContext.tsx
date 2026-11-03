@@ -56,9 +56,11 @@ interface KelmeStoreContextType {
 
 const KelmeStoreContext = createContext<KelmeStoreContextType | undefined>(undefined);
 
+const defaultCountry = COUNTRIES_LIST.find((c) => c.code === 'GE') || COUNTRIES_LIST[0];
+
 export function KelmeStoreProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<KelmeLang>('en');
-  const [selectedCountry, setSelectedCountry] = useState<KelmeCountry>(COUNTRIES_LIST[0]);
+  const [lang, setLangState] = useState<KelmeLang>('ka');
+  const [selectedCountry, setSelectedCountry] = useState<KelmeCountry>(defaultCountry);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);

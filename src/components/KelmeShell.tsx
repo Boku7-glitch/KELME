@@ -10,6 +10,7 @@ import KelmeCartDrawer from './KelmeCartDrawer';
 import KelmeSearchDrawer from './KelmeSearchDrawer';
 import KelmeQuickBuyModal from './KelmeQuickBuyModal';
 import KelmeCheckoutModal from './KelmeCheckoutModal';
+import KelmePromoPopup from './KelmePromoPopup';
 
 export default function KelmeShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -47,6 +48,7 @@ export default function KelmeShell({ children }: { children: React.ReactNode }) 
       <KelmeSearchDrawer />
       <KelmeQuickBuyModal />
       <KelmeCheckoutModal />
+      <KelmePromoPopup />
     </>
   );
 }
