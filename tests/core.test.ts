@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 import { INITIAL_PRODUCTS } from '../src/data/initialProducts';
 import { CATEGORIES } from '../src/data/storeConfig';
@@ -97,4 +98,17 @@ it('sign-in never sends people to another site', () => {
   expect(['/admin', '//evil.com', '/\\evil.com', 'https://evil.com', undefined].map(safeNext)).toEqual([
     '/admin', '/account', '/account', '/account', '/account',
   ]);
+});
+
+describe('hosting', () => {
+  // Vercel cannot require() packages that are ESM only. jose 6 is one, so package.json keeps jose 5.
+  it('firebase-admin loads without require(esm)', () => {
+    const run = spawnSync(
+      process.execPath,
+      ['--no-experimental-require-module', '-e', "require('firebase-admin/auth'); require('firebase-admin/firestore')"],
+      { encoding: 'utf8' }
+    );
+    expect(run.stderr).not.toContain('ERR_REQUIRE_ESM');
+    expect(run.status).toBe(0);
+  });
 });
