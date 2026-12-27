@@ -65,6 +65,12 @@ export default function KelmeHeader() {
 
   return (
     <>
+      {/* Only a shortcut: the server checks every admin request itself. */}
+      {user?.isAdmin && (
+        <Link href="/admin" className="block bg-[#b8121a] text-white text-center text-[13px] font-semibold px-4 py-2.5 hover:underline">
+          {t.adminPanel} →
+        </Link>
+      )}
       <header className="sticky top-0 z-40 bg-white border-b border-[#deddde]">
         <div className="w-full px-3 sm:px-6 xl:px-10 h-[68px] sm:h-[76px] flex items-center justify-between gap-4 xl:gap-8">
           <div className="flex-1 xl:flex-none flex items-center">

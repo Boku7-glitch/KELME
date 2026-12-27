@@ -65,9 +65,16 @@ export default function AccountPage() {
           <h1 className="kelme-heading text-[26px]">{t.hello(user.name)}</h1>
           <p className="text-neutral-700 text-sm mt-1">{user.email}</p>
         </div>
-        <button type="button" onClick={logout} className="border border-black px-5 py-2.5 text-sm font-semibold hover:bg-black hover:text-white cursor-pointer">
-          {t.logout}
-        </button>
+        <div className="flex flex-wrap gap-3">
+          {user.isAdmin && (
+            <Link href="/admin" className="border border-black bg-black text-white px-5 py-2.5 text-sm font-semibold hover:bg-neutral-800">
+              {t.adminPanel}
+            </Link>
+          )}
+          <button type="button" onClick={logout} className="border border-black px-5 py-2.5 text-sm font-semibold hover:bg-black hover:text-white cursor-pointer">
+            {t.logout}
+          </button>
+        </div>
       </div>
       {error && <p role="alert" className="border border-[#b8121a] text-[#b8121a] p-4 text-sm">{error}</p>}
 

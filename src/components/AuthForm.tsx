@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '../context/AuthContext';
 import { useKelmeStore } from '../context/KelmeStoreContext';
 import { authErrorText } from '../lib/authErrors';
+import { isEmail } from '../lib/isEmail';
 import Field, { formValues } from './Field';
 
 export default function AuthForm({ mode, next }: { mode: 'login' | 'register'; next: string }) {
@@ -43,6 +44,8 @@ export default function AuthForm({ mode, next }: { mode: 'login' | 'register'; n
     setError('');
     setInfo('');
     if (!email) return setError(t.enterEmailFirst);
+    // Firebase answers "sent" for a mistyped address too, so check it here.
+    if (!isEmail(email)) return setError(authErrorText({ code: 'auth/invalid-email' }, lang));
     try {
       await resetPassword(email);
       setInfo(t.resetSent);

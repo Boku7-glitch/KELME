@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { Order, OrderLine, OrderStatus, PaymentMethod, Product, ShippingMethod } from '../../types/store';
+import { isEmail } from '../isEmail';
 import { checkPromo, round2, shippingCost } from '../pricing';
 import { UserError } from './errors';
 
@@ -11,8 +12,6 @@ export const text = (v: unknown, max: number): string =>
 
 const obj = (v: unknown): Record<string, unknown> =>
   v && typeof v === 'object' ? (v as Record<string, unknown>) : {};
-
-export const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 
 export function normalizePhone(p: unknown): string | null {
   const d = text(p, 40)

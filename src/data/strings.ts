@@ -132,7 +132,7 @@ const ka = {
   password: 'პაროლი',
   passwordHint: 'მინიმუმ 8 სიმბოლო',
   forgot: 'დაგავიწყდათ პაროლი?',
-  resetSent: 'თუ ეს ელფოსტა რეგისტრირებულია, აღდგენის ბმული გამოგზავნილია.',
+  resetSent: 'თუ ეს ელფოსტა რეგისტრირებულია, აღდგენის ბმული გამოგზავნილია. თუ წერილი არ ჩანს, შეამოწმეთ სპამიც.',
   enterEmailFirst: 'ჯერ ჩაწერეთ ელფოსტა.',
   noAccount: 'არ გაქვთ ანგარიში?',
   register: 'რეგისტრაცია',
@@ -151,6 +151,7 @@ const ka = {
   saved: 'შენახულია',
   marketing: 'მსურს სიახლეების მიღება ელფოსტით',
   logout: 'გამოსვლა',
+  adminPanel: 'ადმინ პანელი',
   loading: 'იტვირთება…',
 };
 
@@ -285,7 +286,7 @@ const en: Strings = {
   password: 'Password',
   passwordHint: 'At least 8 characters',
   forgot: 'Forgot password?',
-  resetSent: 'If this e-mail is registered, a reset link has been sent.',
+  resetSent: 'If this e-mail is registered, a reset link has been sent. If you cannot see it, check your spam folder.',
   enterEmailFirst: 'Enter your e-mail first.',
   noAccount: "Don't have an account?",
   register: 'Create account',
@@ -304,6 +305,7 @@ const en: Strings = {
   saved: 'Saved',
   marketing: 'Send me news by e-mail',
   logout: 'Sign out',
+  adminPanel: 'Admin panel',
   loading: 'Loading…',
 };
 

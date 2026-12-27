@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { isEmail } from '../../../lib/server/core';
+import { isEmail } from '../../../lib/isEmail';
 import { UserError } from '../../../lib/server/errors';
 import { adminDb, COLLECTIONS } from '../../../lib/server/firebaseAdmin';
 import { limitPerHour, readJson, route, text } from '../../../lib/server/http';
