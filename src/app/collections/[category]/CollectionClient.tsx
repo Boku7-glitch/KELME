@@ -1,200 +1,77 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
-import Link from 'next/link';
+import React, { useState } from 'react';
+import Image from 'next/image';
+import Breadcrumbs from '../../../components/Breadcrumbs';
+import { ProductGrid } from '../../../components/KelmeProductCard';
 import { useKelmeStore } from '../../../context/KelmeStoreContext';
-import {
-  COLLECTIONS_META,
-  getProductsByCategory,
-  UI_STRINGS,
-} from '../../../data/kelmeOfficialData';
-import KelmeProductCard from '../../../components/KelmeProductCard';
+import { COLLECTION_BANNER } from '../../../data/content';
+import { CATEGORIES } from '../../../data/storeConfig';
+import { CollectionKey, productsIn } from '../../../lib/catalog';
 
-export default function CollectionClient({ category }: { category: string }) {
-  const { lang } = useKelmeStore();
-  const [sortBy, setSortBy] = useState<'featured' | 'price-asc' | 'price-desc' | 'name-asc'>('featured');
-  const [selectedSizeFilter, setSelectedSizeFilter] = useState<string | null>(null);
+type Sort = 'featured' | 'asc' | 'desc';
 
-  const t = UI_STRINGS[lang];
+export default function CollectionClient({ category }: { category: CollectionKey }) {
+  const { products, lang, t } = useKelmeStore();
+  const [sort, setSort] = useState<Sort>('featured');
+  const [size, setSize] = useState<string | null>(null);
 
-  const meta = COLLECTIONS_META[category] || {
-    title: category.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
-    titleKa: category.replace(/-/g, ' '),
-    description: 'Explore our latest official Kelme footwear, sportswear, and equipment collection.',
-    descriptionKa: 'აღმოაჩინეთ Kelme-ს უახლესი ოფიციალური სპორტული ფეხსაცმელი, ტანსაცმელი და ეკიპირება.',
-    bannerImg: 'https://kelme.com/cdn/shop/files/Banner_Vuelta_al_Deporte.png?v=1790064671&width=3200',
-    category: 'Footwear',
-  };
+  const c = category === 'all' || category === 'sale' ? null : CATEGORIES[category];
+  const title = c ? c[lang] : category === 'all' ? t.all : t.sale;
+  const description = c ? (lang === 'ka' ? c.descKa : c.descEn) : category === 'all' ? t.allDesc : t.saleDesc;
 
-  const rawProducts = useMemo(() => getProductsByCategory(category), [category]);
-
-  const allAvailableSizes = useMemo(() => {
-    const set = new Set<string>();
-    rawProducts.forEach((p) => p.sizes?.forEach((s) => set.add(s)));
-    return Array.from(set).sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
-  }, [rawProducts]);
-
-  const filteredProducts = useMemo(() => {
-    if (!selectedSizeFilter) return rawProducts;
-    return rawProducts.filter((p) => p.sizes.includes(selectedSizeFilter));
-  }, [rawProducts, selectedSizeFilter]);
-
-  const sortedProducts = useMemo(() => {
-    const list = [...filteredProducts];
-    if (sortBy === 'price-asc') {
-      return list.sort((a, b) => a.salePrice - b.salePrice);
-    }
-    if (sortBy === 'price-desc') {
-      return list.sort((a, b) => b.salePrice - a.salePrice);
-    }
-    if (sortBy === 'name-asc') {
-      const getTitle = (p: typeof list[0]) => (lang === 'ka' ? p.titleKa : p.title);
-      return list.sort((a, b) => getTitle(a).localeCompare(getTitle(b)));
-    }
-    return list;
-  }, [filteredProducts, sortBy, lang]);
-
-  const pageTitle = lang === 'ka' ? meta.titleKa : meta.title;
-  const pageDesc = lang === 'ka' ? meta.descriptionKa : meta.description;
+  const inCollection = productsIn(products, category);
+  // Only sizes that can really be bought.
+  const sizes = [...new Set(inCollection.flatMap((p) => Object.keys(p.sizes).filter((s) => p.sizes[s] > 0)))].sort(
+    (a, b) => Number(a) - Number(b)
+  );
+  const shown = size ? inCollection.filter((p) => p.sizes[size] > 0) : [...inCollection];
+  if (sort !== 'featured') shown.sort((a, b) => (sort === 'asc' ? a.sale - b.sale : b.sale - a.sale));
 
   return (
-    <div className="w-full pb-20">
-      {/* Category Banner */}
-      <div className="relative w-full h-[260px] sm:h-[340px] lg:h-[400px] bg-black overflow-hidden flex items-center justify-center">
-        <img
-          src={meta.bannerImg}
-          alt={pageTitle}
-          className="w-full h-full object-cover object-center opacity-70"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
-
-        <div className="relative z-10 max-w-4xl mx-auto px-6 text-center text-white flex flex-col items-center gap-3">
-          {/* Breadcrumbs */}
-          <nav className="flex items-center gap-2 text-xs text-white/70 uppercase tracking-widest mb-1">
-            <Link href="/" className="hover:text-white transition-colors">
-              {lang === 'ka' ? 'მთავარი' : 'Home'}
-            </Link>
-            <span>/</span>
-            <span>{lang === 'ka' ? 'კოლექციები' : 'Collections'}</span>
-            <span>/</span>
-            <span className="text-white font-semibold">{pageTitle}</span>
-          </nav>
-
-          <h1 className="kelme-heading text-[28px] sm:text-[38px] lg:text-[46px] tracking-tight leading-none text-white drop-shadow">
-            {pageTitle}
-          </h1>
-
-          {pageDesc && (
-            <p className="max-w-2xl text-[14px] sm:text-[16px] text-white/90 leading-relaxed font-normal">
-              {pageDesc}
-            </p>
-          )}
+    <div className="pb-20">
+      <div className="relative h-[240px] sm:h-[320px] bg-black overflow-hidden flex items-center justify-center">
+        <Image src={COLLECTION_BANNER} alt="" fill sizes="100vw" loading="eager" className="object-cover opacity-60" />
+        <div className="absolute inset-0 bg-black/40" />
+        <div className="relative z-10 px-6 text-center text-white flex flex-col items-center gap-3">
+          <Breadcrumbs light items={[{ label: title }]} />
+          <h1 className="kelme-heading text-[28px] sm:text-[42px] leading-none">{title}</h1>
+          <p className="text-[15px]">{description}</p>
         </div>
       </div>
 
-      {/* Main Container */}
-      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-12 mt-8 sm:mt-12 flex flex-col gap-8">
-        {/* Toolbar: Count, Size Filter Chips & Sort Select */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#deddde] pb-6">
-          <div className="flex items-center gap-4 flex-wrap">
-            <span className="text-sm font-semibold text-black uppercase tracking-wider">
-              {sortedProducts.length}{' '}
-              {lang === 'ka'
-                ? sortedProducts.length === 1
-                  ? 'პროდუქტი'
-                  : 'პროდუქტი'
-                : sortedProducts.length === 1
-                ? 'Product'
-                : 'Products'}
-            </span>
-
-            {/* Quick Size Filter Chips */}
-            {allAvailableSizes.length > 0 && (
-              <div className="hidden sm:flex items-center gap-1.5 ml-4">
-                <span className="text-xs text-black/50 uppercase font-medium">
-                  {lang === 'ka' ? 'ზომა:' : 'Size:'}
-                </span>
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-12 mt-8 flex flex-col gap-8">
+        <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 border-b border-[#deddde] pb-6">
+          <div className="flex flex-col gap-3">
+            <p className="text-sm font-semibold" role="status">
+              {shown.length} {t.products}
+            </p>
+            <div role="group" aria-label={t.size} className="flex flex-wrap items-center gap-1.5">
+              {[null, ...sizes].map((s) => (
                 <button
+                  key={s ?? 'all'}
                   type="button"
-                  onClick={() => setSelectedSizeFilter(null)}
-                  className={`text-xs px-2.5 py-1 border transition-colors cursor-pointer ${
-                    selectedSizeFilter === null
-                      ? 'border-black bg-black text-white'
-                      : 'border-neutral-200 bg-white text-black hover:border-black'
+                  aria-pressed={size === s}
+                  onClick={() => setSize(s)}
+                  className={`text-[13px] min-w-9 h-9 px-2.5 border cursor-pointer transition-colors ${
+                    size === s ? 'border-black bg-black text-white' : 'border-neutral-300 hover:border-black'
                   }`}
                 >
-                  {lang === 'ka' ? 'ყველა' : 'All'}
+                  {s ?? t.allSizes}
                 </button>
-                {allAvailableSizes.map((sz) => (
-                  <button
-                    key={sz}
-                    type="button"
-                    onClick={() =>
-                      setSelectedSizeFilter(selectedSizeFilter === sz ? null : sz)
-                    }
-                    className={`text-xs px-2.5 py-1 border transition-colors cursor-pointer ${
-                      selectedSizeFilter === sz
-                        ? 'border-black bg-black text-white'
-                        : 'border-neutral-200 bg-white text-black hover:border-black'
-                    }`}
-                  >
-                    {sz}
-                  </button>
-                ))}
-              </div>
-            )}
+              ))}
+            </div>
           </div>
-
-          {/* Sort Selector */}
-          <div className="flex items-center gap-3 self-end md:self-auto">
-            <label className="text-xs uppercase font-semibold text-black/60 tracking-wider">
-              {lang === 'ka' ? 'დალაგება:' : 'Sort by:'}
-            </label>
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as any)}
-              className="text-xs uppercase font-semibold border border-[#d9d9d9] bg-white px-3 py-2 outline-none focus:border-black cursor-pointer tracking-wider"
-            >
-              <option value="featured">
-                {lang === 'ka' ? 'რჩეული' : 'Featured'}
-              </option>
-              <option value="price-asc">
-                {lang === 'ka' ? 'ფასი: დაბლიდან მაღლა' : 'Price: Low to High'}
-              </option>
-              <option value="price-desc">
-                {lang === 'ka' ? 'ფასი: მაღლიდან დაბლა' : 'Price: High to Low'}
-              </option>
-              <option value="name-asc">
-                {lang === 'ka' ? 'სახელი: A - Z' : 'Name: A - Z'}
-              </option>
+          <label className="flex items-center gap-3 text-[13px] font-semibold shrink-0">
+            {t.sortBy}
+            <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="border border-neutral-400 bg-white px-3 py-2 cursor-pointer">
+              <option value="featured">{t.sortFeatured}</option>
+              <option value="asc">{t.sortAsc}</option>
+              <option value="desc">{t.sortDesc}</option>
             </select>
-          </div>
+          </label>
         </div>
-
-        {/* Product Grid */}
-        {sortedProducts.length > 0 ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8">
-            {sortedProducts.map((product, idx) => (
-              <KelmeProductCard
-                key={product.id}
-                product={product}
-                revealed={true}
-                animationDelay={`${Math.min(idx * 0.04, 0.4)}s`}
-              />
-            ))}
-          </div>
-        ) : (
-          <div className="py-20 flex flex-col items-center justify-center text-center gap-4">
-            <p className="text-lg font-bold text-black">
-              {lang === 'ka'
-                ? 'ამ კატეგორიაში პროდუქტები ვერ მოიძებნა'
-                : 'No products found in this category'}
-            </p>
-            <Link href="/" className="kelme-pill-btn">
-              {t.continueShopping}
-            </Link>
-          </div>
-        )}
+        {shown.length ? <ProductGrid products={shown} /> : <p className="py-20 text-center font-bold">{t.noProducts}</p>}
       </div>
     </div>
   );

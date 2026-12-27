@@ -1,30 +1,30 @@
-import React from 'react';
-import { Metadata } from 'next';
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { CATEGORIES } from '../../../data/storeConfig';
+import { STRINGS } from '../../../data/strings';
+import { COLLECTION_KEYS, CollectionKey, isCollectionKey } from '../../../lib/catalog';
 import CollectionClient from './CollectionClient';
-import { COLLECTIONS_META } from '../../../data/kelmeOfficialData';
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ category: string }>;
-}): Promise<Metadata> {
-  const { category } = await params;
-  const meta = COLLECTIONS_META[category] || {
-    title: `${category.replace(/-/g, ' ').toUpperCase()} | KELME`,
-    description: 'Official KELME collection products.',
-  };
+type Props = { params: Promise<{ category: string }> };
 
-  return {
-    title: `${meta.title} | KELME Official`,
-    description: meta.description,
-  };
+export const dynamicParams = false;
+export const generateStaticParams = () => COLLECTION_KEYS.map((category) => ({ category }));
+
+function texts(key: CollectionKey) {
+  const t = STRINGS.ka;
+  if (key === 'all') return { title: t.all, description: t.allDesc };
+  if (key === 'sale') return { title: t.sale, description: t.saleDesc };
+  return { title: CATEGORIES[key].ka, description: CATEGORIES[key].descKa };
 }
 
-export default async function CollectionPage({
-  params,
-}: {
-  params: Promise<{ category: string }>;
-}) {
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { category } = await params;
-  return <CollectionClient category={category} />;
+  if (!isCollectionKey(category)) return {};
+  return { ...texts(category), alternates: { canonical: `/collections/${category}` } };
+}
+
+export default async function CollectionPage({ params }: Props) {
+  const { category } = await params;
+  if (!isCollectionKey(category)) notFound();
+  return <CollectionClient key={category} category={category} />;
 }

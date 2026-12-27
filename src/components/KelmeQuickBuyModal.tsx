@@ -1,127 +1,50 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useKelmeStore } from '../context/KelmeStoreContext';
-import { UI_STRINGS } from '../data/kelmeOfficialData';
+import { productHref, productTitle } from '../lib/catalog';
+import { Product } from '../types/store';
+import Dialog, { CloseButton } from './Dialog';
+import Price from './Price';
+import SizePicker from './SizePicker';
 
-export default function KelmeQuickBuyModal() {
-  const { quickBuyProduct, closeQuickBuy, addToCart, lang, formatMoney } = useKelmeStore();
-  const [selectedSize, setSelectedSize] = useState<string>('42');
-
-  useEffect(() => {
-    if (quickBuyProduct) {
-      setSelectedSize(quickBuyProduct.sizes[2] || quickBuyProduct.sizes[0] || '42');
-    }
-  }, [quickBuyProduct]);
-
-  if (!quickBuyProduct) return null;
-
-  const t = UI_STRINGS[lang];
-  const title = lang === 'ka' ? quickBuyProduct.titleKa : quickBuyProduct.title;
-
-  const handleAdd = () => {
-    addToCart(quickBuyProduct, selectedSize);
-    closeQuickBuy();
-  };
+export default function KelmeQuickBuyModal({ product }: { product: Product }) {
+  const { lang, t, addToCart, setQuickBuy, setPanel } = useKelmeStore();
+  const [size, setSize] = useState<string | null>(null);
+  const [missing, setMissing] = useState(false);
+  const title = productTitle(product, lang);
+  const close = () => setQuickBuy(null);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      {/* Backdrop */}
-      <div
-        className="kelme-overlay-fade fixed inset-0 bg-black/50"
-        onClick={closeQuickBuy}
-        aria-hidden="true"
-      />
-
-      {/* Modal Dialog */}
-      <div className="kelme-mega-menu-enter relative z-10 w-full max-w-lg bg-white rounded-none p-6 sm:p-8 shadow-2xl border border-neutral-200">
-        <button
-          type="button"
-          onClick={closeQuickBuy}
-          className="absolute top-4 right-4 text-black/50 hover:text-black transition-colors cursor-pointer text-xl p-1"
-          aria-label="Close"
-        >
-          ✕
-        </button>
-
-        <div className="flex flex-col sm:flex-row gap-6 items-center">
-          {/* Product Image */}
-          <div className="w-36 h-36 shrink-0 bg-neutral-50 flex items-center justify-center p-2 border border-neutral-100">
-            <img
-              src={quickBuyProduct.primaryImg}
-              alt={title}
-              className="w-full h-full object-contain"
-            />
-          </div>
-
-          {/* Details */}
-          <div className="flex-1 min-w-0 flex flex-col gap-2 text-center sm:text-left">
-            {quickBuyProduct.badge && (
-              <span className="self-center sm:self-start bg-[#ed1c24] text-white kelme-heading text-[11px] px-2 py-0.5">
-                {quickBuyProduct.badge}
-              </span>
-            )}
-            <h3 className="text-[16px] font-bold text-black leading-snug">
-              {title}
-            </h3>
-            <div className="flex items-center justify-center sm:justify-start gap-2.5">
-              <span className="text-[#ed1c24] text-[18px] font-bold">
-                {formatMoney(quickBuyProduct.salePrice)}
-              </span>
-              {quickBuyProduct.regularPrice > quickBuyProduct.salePrice && (
-                <span className="text-black/50 line-through text-[15px]">
-                  {formatMoney(quickBuyProduct.regularPrice)}
-                </span>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Size Selection */}
-        <div className="mt-6 pt-5 border-t border-neutral-200 flex flex-col gap-3">
-          <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold text-black uppercase tracking-wider">
-              {t.sizeEuLabel} <span className="font-bold text-black">{selectedSize}</span>
-            </span>
-            <Link
-              href={`/products/${quickBuyProduct.handle}`}
-              onClick={closeQuickBuy}
-              className="text-black/60 hover:text-black underline text-xs"
-            >
-              {lang === 'ka' ? 'სრული აღწერა →' : 'View full details →'}
+    <Dialog label={title} onClose={close} className="max-w-lg">
+      <div className="relative p-6 sm:p-8 flex flex-col gap-6">
+        <CloseButton label={t.close} onClick={close} className="absolute top-2 right-2 z-10" />
+        <div className="flex gap-5 items-center pr-6">
+          <Image src={product.img} alt="" width={128} height={128} className="w-28 h-28 sm:w-32 sm:h-32 object-contain shrink-0" />
+          <div className="flex flex-col gap-2">
+            <h2 className="text-[16px] font-bold leading-snug">{title}</h2>
+            <Price product={product} />
+            <Link href={productHref(product)} onClick={close} className="text-[13px] underline text-neutral-700 hover:text-black">
+              {t.fullDetails}
             </Link>
           </div>
-
-          <div className="flex flex-wrap gap-2">
-            {quickBuyProduct.sizes.map((sz) => (
-              <button
-                key={sz}
-                type="button"
-                onClick={() => setSelectedSize(sz)}
-                className={`min-w-[44px] h-10 px-3 border text-xs font-semibold uppercase transition-all cursor-pointer ${
-                  selectedSize === sz
-                    ? 'border-black bg-black text-white'
-                    : 'border-neutral-300 bg-white text-black hover:border-black'
-                }`}
-              >
-                {sz}
-              </button>
-            ))}
-          </div>
         </div>
-
-        {/* Action Button */}
-        <div className="mt-6 flex gap-3">
-          <button
-            type="button"
-            onClick={handleAdd}
-            className="kelme-pill-btn w-full py-3 text-center justify-center font-bold text-sm tracking-wider uppercase"
-          >
-            {t.addToCartBtn}
-          </button>
-        </div>
+        <SizePicker product={product} size={size} onChange={setSize} missing={missing} />
+        <button
+          type="button"
+          className="kelme-pill-btn w-full"
+          onClick={() => {
+            if (!size) return setMissing(true);
+            addToCart(product, size);
+            close();
+            setPanel('cart');
+          }}
+        >
+          {t.addToCart}
+        </button>
       </div>
-    </div>
+    </Dialog>
   );
 }

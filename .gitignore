@@ -33,3 +33,7 @@ next-env.d.ts
 
 # scratch
 scratch/
+
+# Firebase emulator logs
+firestore-debug.log
+firebase-debug.log

@@ -2,40 +2,20 @@
 
 import React from 'react';
 import { usePathname } from 'next/navigation';
-import KelmeHeader from './KelmeHeader';
-import KelmeFooter from './KelmeFooter';
-import KelmeAccountHeader from './KelmeAccountHeader';
-import KelmeAccountFooter from './KelmeAccountFooter';
+import { useKelmeStore } from '../context/KelmeStoreContext';
 import KelmeCartDrawer from './KelmeCartDrawer';
-import KelmeSearchDrawer from './KelmeSearchDrawer';
-import KelmeQuickBuyModal from './KelmeQuickBuyModal';
 import KelmeCheckoutModal from './KelmeCheckoutModal';
+import KelmeFooter from './KelmeFooter';
+import KelmeHeader from './KelmeHeader';
 import KelmePromoPopup from './KelmePromoPopup';
+import KelmeQuickBuyModal from './KelmeQuickBuyModal';
+import KelmeSearchDrawer from './KelmeSearchDrawer';
 
 export default function KelmeShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const isAdmin = pathname?.startsWith('/admin');
-  const isAccount = pathname === '/account' || pathname?.startsWith('/account/');
+  const { panel, quickBuy } = useKelmeStore();
 
-  if (isAdmin) {
-    return <>{children}</>;
-  }
-
-  if (isAccount) {
-    return (
-      <div className="min-h-screen flex flex-col bg-white text-black font-sans">
-        <KelmeAccountHeader />
-        <main className="flex-1 flex flex-col justify-start">
-          {children}
-        </main>
-        <KelmeAccountFooter />
-        <KelmeCartDrawer />
-        <KelmeSearchDrawer />
-        <KelmeQuickBuyModal />
-        <KelmeCheckoutModal />
-      </div>
-    );
-  }
+  if (pathname.startsWith('/admin')) return <>{children}</>;
 
   return (
     <>
@@ -44,10 +24,10 @@ export default function KelmeShell({ children }: { children: React.ReactNode }) 
         {children}
       </main>
       <KelmeFooter />
-      <KelmeCartDrawer />
-      <KelmeSearchDrawer />
-      <KelmeQuickBuyModal />
-      <KelmeCheckoutModal />
+      {panel === 'cart' && <KelmeCartDrawer />}
+      {panel === 'search' && <KelmeSearchDrawer />}
+      {panel === 'checkout' && <KelmeCheckoutModal />}
+      {quickBuy && <KelmeQuickBuyModal key={quickBuy.id} product={quickBuy} />}
       <KelmePromoPopup />
     </>
   );

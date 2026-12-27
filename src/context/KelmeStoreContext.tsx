@@ -1,254 +1,124 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import {
-  KelmeLang,
-  COUNTRIES_LIST,
-  KelmeProductItem,
-} from '../data/kelmeOfficialData';
+import React, { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { STRINGS, Strings } from '../data/strings';
+import { Lang } from '../lib/catalog';
+import { persisted } from '../lib/persisted';
+import { round2 } from '../lib/pricing';
+import { Product } from '../types/store';
 
-export interface CartItem {
-  product: KelmeProductItem;
+interface CartItem {
+  id: string;
   size: string;
-  quantity: number;
+  q: number;
 }
 
-export interface KelmeCountry {
-  code: string;
-  name: string;
-  currency: string;
-  rate: number;
-  symbol: string;
+export interface CartRow extends CartItem {
+  product: Product;
+  /** Pairs left in this size. */
+  max: number;
 }
 
-export interface KelmeUser {
-  email: string;
-  name?: string;
-  phone?: string;
-}
+type Panel = 'cart' | 'search' | 'checkout' | null;
 
-interface KelmeStoreContextType {
-  lang: KelmeLang;
-  setLang: (lang: KelmeLang) => void;
-  selectedCountry: KelmeCountry;
-  setSelectedCountry: (country: KelmeCountry) => void;
-  formatMoney: (amountEur: number) => string;
-  cart: CartItem[];
+interface StoreContextType {
+  lang: Lang;
+  setLang: (lang: Lang) => void;
+  t: Strings;
+  products: Product[];
+  cart: CartRow[];
   cartCount: number;
   cartSubtotal: number;
-  addToCart: (product: KelmeProductItem, size: string, quantity?: number) => void;
-  updateCartQty: (index: number, delta: number) => void;
-  removeFromCart: (index: number) => void;
+  addToCart: (product: Product, size: string, q?: number) => void;
+  setQuantity: (id: string, size: string, q: number) => void;
   clearCart: () => void;
-  isCartOpen: boolean;
-  setIsCartOpen: (open: boolean) => void;
-  isSearchOpen: boolean;
-  setIsSearchOpen: (open: boolean) => void;
-  isCheckoutOpen: boolean;
-  setIsCheckoutOpen: (open: boolean) => void;
-  quickBuyProduct: KelmeProductItem | null;
-  openQuickBuy: (product: KelmeProductItem) => void;
-  closeQuickBuy: () => void;
-  user: KelmeUser | null;
-  setUser: (user: KelmeUser | null) => void;
-  logout: () => void;
+  panel: Panel;
+  setPanel: (panel: Panel) => void;
+  quickBuy: Product | null;
+  setQuickBuy: (product: Product | null) => void;
 }
 
-const KelmeStoreContext = createContext<KelmeStoreContextType | undefined>(undefined);
+const langStore = persisted<Lang>('kelme_lang', 'ka', (v): v is Lang => v === 'ka' || v === 'en');
 
-const defaultCountry = COUNTRIES_LIST.find((c) => c.code === 'GE') || COUNTRIES_LIST[0];
+// The cart keeps only code, size and quantity. Names and prices always come from the catalog.
+const EMPTY: CartItem[] = [];
+const cartStore = persisted<CartItem[]>(
+  'kelme_cart_v2',
+  EMPTY,
+  (v): v is CartItem[] =>
+    Array.isArray(v) &&
+    v.every(
+      (i) => i && typeof i.id === 'string' && typeof i.size === 'string' && Number.isInteger(i.q) && i.q > 0
+    )
+);
 
-export function KelmeStoreProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<KelmeLang>('ka');
-  const [selectedCountry, setSelectedCountry] = useState<KelmeCountry>(defaultCountry);
-  const [cart, setCart] = useState<CartItem[]>([]);
-  const [isCartOpen, setIsCartOpen] = useState(false);
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
-  const [quickBuyProduct, setQuickBuyProduct] = useState<KelmeProductItem | null>(null);
-  const [user, setUserState] = useState<KelmeUser | null>(null);
+const StoreContext = createContext<StoreContextType | null>(null);
 
-  // Initialize from localStorage safely on client
+export function KelmeStoreProvider({ products, children }: { products: Product[]; children: React.ReactNode }) {
+  const lang = useSyncExternalStore(langStore.subscribe, langStore.get, langStore.getServer);
+  const items = useSyncExternalStore(cartStore.subscribe, cartStore.get, cartStore.getServer);
+  const [panel, setPanel] = useState<Panel>(null);
+  const [quickBuy, setQuickBuy] = useState<Product | null>(null);
+
   useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
+
+  useEffect(() => {
+    // Left over from the old version of the site.
     try {
-      const savedLang = localStorage.getItem('kelme_lang') as KelmeLang;
-      if (savedLang === 'en' || savedLang === 'ka') {
-        setLangState(savedLang);
-      }
-      const savedCart = localStorage.getItem('kelme_cart');
-      if (savedCart) {
-        setCart(JSON.parse(savedCart));
-      }
-      const savedUser = localStorage.getItem('kelme_user');
-      if (savedUser) {
-        setUserState(JSON.parse(savedUser));
-      } else {
-        const defaultUser: KelmeUser = {
-          email: 'sababokuchava2009@gmail.com',
-          name: 'Saba Bokuchava',
-        };
-        setUserState(defaultUser);
-        localStorage.setItem('kelme_user', JSON.stringify(defaultUser));
-      }
+      ['kelme_user', 'kelme_cart', 'kelme_user_orders', 'kelme_products_override'].forEach((k) =>
+        localStorage.removeItem(k)
+      );
     } catch {
-      // ignore
+      // storage is blocked
     }
   }, []);
 
-  const setLang = (newLang: KelmeLang) => {
-    setLangState(newLang);
-    try {
-      localStorage.setItem('kelme_lang', newLang);
-    } catch {
-      // ignore
-    }
-  };
-
-  const setUser = (newUser: KelmeUser | null) => {
-    setUserState(newUser);
-    try {
-      if (newUser) {
-        localStorage.setItem('kelme_user', JSON.stringify(newUser));
-      } else {
-        localStorage.removeItem('kelme_user');
-      }
-    } catch {
-      // ignore
-    }
-  };
-
-  const logout = () => {
-    setUser(null);
-  };
-
-  const persistCart = (updatedCart: CartItem[]) => {
-    setCart(updatedCart);
-    try {
-      localStorage.setItem('kelme_cart', JSON.stringify(updatedCart));
-    } catch {
-      // ignore
-    }
-  };
-
-  const formatMoney = (amountEur: number): string => {
-    const converted = amountEur * selectedCountry.rate;
-    if (selectedCountry.code === 'GE') {
-      return `${converted.toFixed(2)} ${selectedCountry.symbol}`;
-    }
-    return `${converted.toFixed(2)} ${selectedCountry.symbol}`;
-  };
-
-  const addToCart = (product: KelmeProductItem, size: string, quantity = 1) => {
-    setCart((prev) => {
-      const existingIdx = prev.findIndex(
-        (item) => item.product.id === product.id && item.size === size
-      );
-      let nextCart: CartItem[];
-      if (existingIdx >= 0) {
-        nextCart = prev.map((item, idx) =>
-          idx === existingIdx ? { ...item, quantity: item.quantity + quantity } : item
-        );
-      } else {
-        nextCart = [...prev, { product, size, quantity }];
-      }
-      try {
-        localStorage.setItem('kelme_cart', JSON.stringify(nextCart));
-      } catch {
-        // ignore
-      }
-      return nextCart;
+  const value = useMemo<StoreContextType>(() => {
+    const byId = new Map(products.map((p) => [p.id, p]));
+    const cart = items.flatMap((i) => {
+      const product = byId.get(i.id);
+      return product ? [{ ...i, product, max: product.sizes[i.size] ?? 0 }] : [];
     });
-    setIsCartOpen(true);
-  };
-
-  const updateCartQty = (index: number, delta: number) => {
-    setCart((prev) => {
-      const nextCart = prev
-        .map((item, idx) => {
-          if (idx === index) {
-            const newQty = item.quantity + delta;
-            return newQty > 0 ? { ...item, quantity: newQty } : null;
-          }
-          return item;
+    const setQuantity = (id: string, size: string, q: number) => {
+      const max = byId.get(id)?.sizes[size] ?? 0;
+      const next = Math.min(q, max, 20);
+      cartStore.set(
+        cartStore.get().flatMap((i) => {
+          if (i.id !== id || i.size !== size) return [i];
+          return next > 0 ? [{ ...i, q: next }] : [];
         })
-        .filter(Boolean) as CartItem[];
-      try {
-        localStorage.setItem('kelme_cart', JSON.stringify(nextCart));
-      } catch {
-        // ignore
-      }
-      return nextCart;
-    });
-  };
+      );
+    };
+    return {
+      lang,
+      setLang: langStore.set,
+      t: STRINGS[lang],
+      products,
+      cart,
+      cartCount: cart.reduce((n, i) => n + i.q, 0),
+      cartSubtotal: round2(cart.reduce((sum, i) => sum + i.product.sale * i.q, 0)),
+      addToCart: (product, size, q = 1) => {
+        const current = cartStore.get();
+        const found = current.find((i) => i.id === product.id && i.size === size);
+        if (!found) cartStore.set([...current, { id: product.id, size, q: 0 }]);
+        setQuantity(product.id, size, (found?.q ?? 0) + q);
+      },
+      setQuantity,
+      clearCart: () => cartStore.set(EMPTY),
+      panel,
+      setPanel,
+      quickBuy,
+      setQuickBuy,
+    };
+  }, [products, items, lang, panel, quickBuy]);
 
-  const removeFromCart = (index: number) => {
-    setCart((prev) => {
-      const nextCart = prev.filter((_, idx) => idx !== index);
-      try {
-        localStorage.setItem('kelme_cart', JSON.stringify(nextCart));
-      } catch {
-        // ignore
-      }
-      return nextCart;
-    });
-  };
-
-  const clearCart = () => {
-    persistCart([]);
-  };
-
-  const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
-  const cartSubtotal = cart.reduce(
-    (sum, item) => sum + item.product.salePrice * item.quantity,
-    0
-  );
-
-  const openQuickBuy = (product: KelmeProductItem) => {
-    setQuickBuyProduct(product);
-  };
-
-  const closeQuickBuy = () => {
-    setQuickBuyProduct(null);
-  };
-
-  return (
-    <KelmeStoreContext.Provider
-      value={{
-        lang,
-        setLang,
-        selectedCountry,
-        setSelectedCountry,
-        formatMoney,
-        cart,
-        cartCount,
-        cartSubtotal,
-        addToCart,
-        updateCartQty,
-        removeFromCart,
-        clearCart,
-        isCartOpen,
-        setIsCartOpen,
-        isSearchOpen,
-        setIsSearchOpen,
-        isCheckoutOpen,
-        setIsCheckoutOpen,
-        quickBuyProduct,
-        openQuickBuy,
-        closeQuickBuy,
-        user,
-        setUser,
-        logout,
-      }}
-    >
-      {children}
-    </KelmeStoreContext.Provider>
-  );
+  return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }
 
 export function useKelmeStore() {
-  const ctx = useContext(KelmeStoreContext);
-  if (!ctx) {
-    throw new Error('useKelmeStore must be used within a KelmeStoreProvider');
-  }
+  const ctx = useContext(StoreContext);
+  if (!ctx) throw new Error('useKelmeStore must be used within KelmeStoreProvider');
   return ctx;
 }

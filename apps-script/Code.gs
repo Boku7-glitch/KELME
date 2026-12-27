@@ -24,6 +24,9 @@ function sheet_(key) {
   return sh;
 }
 
+/** მომხმარებლის ტექსტი "="-ით რომ იწყებოდეს, ცხრილი ფორმულად გაუშვებდა. აპოსტროფი ამას კრძალავს. */
+const safe_ = v => typeof v === "string" && /^[=+\-@\t\r]/.test(v) ? "'" + v : v;
+
 function doPost(e) {
   const props = PropertiesService.getScriptProperties();
   let d;
@@ -33,8 +36,8 @@ function doPost(e) {
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     if (d.kind === "order") upsertOrder_(d.order, props);
-    else if (d.kind === "lead") sheet_("leads").appendRow([new Date(d.at), d.data.org, d.data.name, "'" + d.data.phone, d.data.qty, d.data.note]);
-    else if (d.kind === "newsletter") sheet_("newsletter").appendRow([new Date(d.at), d.data.email]);
+    else if (d.kind === "lead") sheet_("leads").appendRow([new Date(d.at), d.data.org, d.data.name, "'" + d.data.phone, d.data.qty, d.data.note].map(safe_));
+    else if (d.kind === "newsletter") sheet_("newsletter").appendRow([new Date(d.at), d.data.email].map(safe_));
   } finally { lock.releaseLock(); }
   return out_({ ok: true });
 }
@@ -44,7 +47,7 @@ function upsertOrder_(o, props) {
   const items = o.lines.map(l => `${l.model} (${l.color}) ${l.size} ×${l.q}`).join("\n");
   const pairs = o.lines.reduce((a, l) => a + l.q, 0);
   const row = [o.id, new Date(o.createdAt), o.statusText, o.customer.name, "'" + o.customer.phone, o.customer.email, items, pairs, o.total, o.discount, o.shipping,
-    o.ship === "pickup" ? "აღება ისთ ფოინთი" : "მიწოდება", o.ship === "pickup" ? "" : (o.city + ", " + o.address), o.pay === "card" ? "ბარათი ონლაინ" : "მაღაზიაში", o.note, o.payment ? o.payment.provider + ":" + o.payment.id : "", new Date()];
+    o.ship === "pickup" ? "აღება ისთ ფოინთი" : "მიწოდება", o.ship === "pickup" ? "" : (o.city + ", " + o.address), o.pay === "card" ? "ბარათი ონლაინ" : "მაღაზიაში", o.note, o.payment ? o.payment.provider + ":" + o.payment.id : "", new Date()].map(safe_);
   const ids = sh.getRange(1, 1, Math.max(sh.getLastRow(), 1), 1).getValues().map(r => r[0]);
   const idx = ids.indexOf(o.id);
   if (idx > 0) sh.getRange(idx + 1, 1, 1, row.length).setValues([row]);

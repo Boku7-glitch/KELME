@@ -16,19 +16,23 @@ export function orderText(o: Order): string {
     `${o.customer.name} · ${o.customer.phone}${o.customer.email ? ' · ' + o.customer.email : ''}`,
     lines,
     `ჯამი: ${money(o.total)}${o.discount ? ` (დაზოგა ${money(o.discount)})` : ''}`,
+    o.promo ? `პრომო კოდი: ${o.promo.code} (−${money(o.promo.amount)})` : '',
     o.ship === 'pickup'
       ? 'მიღება: აღება ისთ ფოინთიდან (Sport Avenue)'
       : `მიწოდება: ${o.city}, ${o.address} (${money(o.shipping)})`,
-    `გადახდა: ${o.pay === 'card' ? 'ონლაინ ბარათით' : 'მაღაზიაში'}`,
+    `გადახდა: ${o.pay === 'card' ? 'ონლაინ ბარათით' : 'მიღებისას'}`,
     o.note ? `კომენტარი: ${o.note}` : '',
   ]
     .filter(Boolean)
     .join('\n');
 }
 
+// A slow or broken service must not keep the customer waiting: the order is already saved.
+const TIMEOUT = 5000;
+
 async function telegram(text: string, env: NodeJS.ProcessEnv) {
   if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return;
-  await fetch(
+  const res = await fetch(
     `https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`,
     {
       method: 'POST',
@@ -38,25 +42,31 @@ async function telegram(text: string, env: NodeJS.ProcessEnv) {
         text,
         disable_web_page_preview: true,
       }),
+      signal: AbortSignal.timeout(TIMEOUT),
     }
   );
+  if (!res.ok) throw new Error(`telegram ${res.status}: ${(await res.text()).slice(0, 200)}`);
 }
 
 async function sheets(payload: Record<string, unknown>, env: NodeJS.ProcessEnv) {
   if (!env.SHEETS_WEBHOOK_URL) return;
-  await fetch(env.SHEETS_WEBHOOK_URL, {
+  const res = await fetch(env.SHEETS_WEBHOOK_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify({ secret: env.SHEETS_SECRET || '', ...payload }),
     redirect: 'follow',
+    signal: AbortSignal.timeout(TIMEOUT),
   });
+  // The script answers 200 even when it refuses, for example because of a wrong SECRET.
+  const answer = (await res.text()).slice(0, 200);
+  if (!res.ok || answer.includes('"ok":false')) throw new Error(`sheets ${res.status}: ${answer}`);
 }
 
 async function safe(p: Promise<unknown>) {
   try {
     await p;
-  } catch (e: any) {
-    console.error('notify:', e?.message || e);
+  } catch (e) {
+    console.error('notify:', e);
   }
 }
 
@@ -77,7 +87,7 @@ export async function notifyOrder(o: Order, env = process.env) {
 
 export async function notifyLead(
   kind: 'lead' | 'newsletter',
-  data: Record<string, any>,
+  data: Record<string, unknown>,
   env = process.env
 ) {
   const text =

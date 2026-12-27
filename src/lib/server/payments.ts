@@ -18,6 +18,7 @@ async function cachedToken(
   return token;
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- the banks return untyped JSON
 async function must(res: Response, what: string): Promise<any> {
   const text = await res.text();
   if (!res.ok) throw new Error(`${what} ${res.status}: ${text.slice(0, 300)}`);
@@ -177,7 +178,7 @@ async function tbcCreate(order: Order, env: NodeJS.ProcessEnv, site: string) {
     }),
     'TBC create'
   );
-  const link = (j.links || []).find((l: any) => l.rel === 'approval_url');
+  const link = (j.links || []).find((l: { rel: string }) => l.rel === 'approval_url');
   return { providerId: j.payId as string, redirect: link?.uri as string };
 }
 

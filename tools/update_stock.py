@@ -2,8 +2,8 @@
 """
 მარაგის განახლება საიტზე.
 
-  python tools/update_stock.py                 # data/მარაგი.xlsx → public/products.json
-  python tools/update_stock.py --template      # შექმნის data/მარაგი.xlsx-ს ახლანდელი მარაგით (შაბლონი)
+  python tools/update_stock.py                 # data/data.xlsx → src/data/products.json
+  python tools/update_stock.py --template      # შექმნის data/data.xlsx-ს ახლანდელი მარაგით (შაბლონი)
   python tools/update_stock.py ფაილი.xlsx --dry-run   # მხოლოდ შემოწმება, არაფერს წერს
 
 Excel-ის სტრუქტურა (ფურცელი „მარაგი“, პირველი სტრიქონი — სათაურები):
@@ -18,7 +18,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PUB = ROOT / "public"
-DEFAULT = ROOT / "data" / "მარაგი.xlsx"
+CATALOG = ROOT / "src" / "data" / "products.json"
+DEFAULT = ROOT / "data" / "data.xlsx"
 CATS = {"ფეხბურთი": "football", "სპორტი": "sport", "ყოველდღიური": "casual", "ბავშვები": "kids"}
 CATS_R = {v: k for k, v in CATS.items()}
 FIXED = ["კოდი", "ფერის კოდი", "მოდელი", "ფერი", "კატეგორია", "ფასი", "ფასდაკლებული ფასი", "ფოტო"]
@@ -35,7 +36,7 @@ def size_key(v):
 
 
 def make_template(path):
-    P = json.loads((PUB / "products.json").read_text(encoding="utf-8"))
+    P = json.loads(CATALOG.read_text(encoding="utf-8"))
     sizes = sorted({s for p in P for s in p["sizes"]}, key=float)
     wb = openpyxl.Workbook(); ws = wb.active; ws.title = "მარაგი"
     ws.append(FIXED + [float(s) if "." in s else int(s) for s in sizes])
@@ -118,7 +119,7 @@ def main():
     if not path.exists():
         sys.exit(f"ფაილი ვერ მოიძებნა: {path}\nშაბლონისთვის გაუშვი:  python tools/update_stock.py --template")
     P, errs = read(path)
-    old = {p["id"]: p for p in json.loads((PUB / "products.json").read_text(encoding="utf-8"))} if (PUB / "products.json").exists() else {}
+    old = {p["id"]: p for p in json.loads(CATALOG.read_text(encoding="utf-8"))} if CATALOG.exists() else {}
 
     no_photo = []
     for p in P:
@@ -151,15 +152,15 @@ def main():
             sys.exit("\nproducts.json არ შეიცვალა. გაასწორე Excel ან გაუშვი --force-ით.")
     if "--dry-run" in sys.argv:
         return print("\n--dry-run: არაფერი ჩაწერილა.")
-    (PUB / "products.json").write_text(json.dumps(live, ensure_ascii=False, indent=0), encoding="utf-8")
-    print("\n✓ public/products.json განახლდა.")
+    CATALOG.write_text(json.dumps(live, ensure_ascii=False, indent=0), encoding="utf-8")
+    print("\n✓ src/data/products.json განახლდა.")
     try:
         sys.path.insert(0, str(ROOT / "tools"))
         import subprocess
         subprocess.run([sys.executable, str(ROOT / "tools" / "make_cutouts.py")], check=False)
     except Exception as e:
         print("cutouts:", e)
-    print("შემდეგი ნაბიჯი: ატვირთე საიტი (deploy) — იხ. README.")
+    print("შემდეგი ნაბიჯი: npm run seed -- --update (ბაზაში გადატანა) — იხ. README.")
 
 
 if __name__ == "__main__":

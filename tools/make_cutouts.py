@@ -3,7 +3,7 @@ import json,os,sys,numpy as np
 from PIL import Image,ImageFilter
 from scipy import ndimage
 root=os.path.join(os.path.dirname(__file__),'..','public')
-P=json.load(open(os.path.join(root,'products.json'),encoding='utf-8'))
+P=json.load(open(os.path.join(root,'..','src','data','products.json'),encoding='utf-8'))
 os.makedirs(os.path.join(root,'cut'),exist_ok=True)
 for x in P:
     out=os.path.join(root,'cut','%s.webp'%x['id'])

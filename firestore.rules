@@ -1,0 +1,15 @@
+rules_version = '2';
+
+// KELME shop. Every read and write goes through the website's server (firebase-admin), which these
+// rules do not restrict. Browsers get nothing, so nobody can read orders or change prices.
+//
+// Use a separate Firebase project for the shop. Do NOT publish this file in the academy's
+// project: it would close the academy's own collections.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

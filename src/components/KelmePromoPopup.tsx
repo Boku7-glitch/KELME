@@ -1,146 +1,78 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useKelmeStore } from '../context/KelmeStoreContext';
+import { PROMO } from '../data/storeConfig';
+import { formatMoney } from '../lib/catalog';
+import { isPromoActive } from '../lib/pricing';
+import Dialog, { CloseButton } from './Dialog';
 
+const SEEN = 'kelme_promo_dismissed';
+
+/** Opens once per visit, and only while the promotion in storeConfig.ts is running. */
 export default function KelmePromoPopup() {
-  const { lang } = useKelmeStore();
-  const [isOpen, setIsOpen] = useState(false);
-  const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const { lang, t, panel, quickBuy } = useKelmeStore();
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState('');
 
   useEffect(() => {
-    // Check if dismissed in this session
+    if (!isPromoActive()) return;
     try {
-      const dismissed = sessionStorage.getItem('kelme_promo_dismissed');
-      if (!dismissed) {
-        const timer = setTimeout(() => {
-          setIsOpen(true);
-        }, 1500);
-        return () => clearTimeout(timer);
-      }
+      if (sessionStorage.getItem(SEEN)) return;
     } catch {
-      // fallback
+      return;
     }
-
-    // Allow manual open via custom event
-    const handleManualOpen = () => setIsOpen(true);
-    window.addEventListener('kelme:open-promo', handleManualOpen);
-    return () => window.removeEventListener('kelme:open-promo', handleManualOpen);
+    const timer = setTimeout(() => setOpen(true), 1500);
+    return () => clearTimeout(timer);
   }, []);
 
-  const handleClose = () => {
-    setIsOpen(false);
+  // Never on top of the cart or the checkout.
+  if (!open || panel || quickBuy) return null;
+
+  const close = () => {
+    setOpen(false);
     try {
-      sessionStorage.setItem('kelme_promo_dismissed', 'true');
+      sessionStorage.setItem(SEEN, '1');
     } catch {
-      // ignore
+      // private mode
     }
   };
-
-  const handleCopyCode = (code: string) => {
+  const copy = async (code: string) => {
     try {
-      navigator.clipboard.writeText(code);
-      setCopiedCode(code);
-      setTimeout(() => setCopiedCode(null), 2500);
+      await navigator.clipboard.writeText(code);
+      setCopied(code);
     } catch {
-      // ignore
+      // the code is visible, so it can be typed by hand
     }
   };
-
-  if (!isOpen) return null;
-
-  const isKa = lang === 'ka';
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs transition-opacity duration-300"
-      onClick={handleClose}
-      aria-modal="true"
-      role="dialog"
-    >
-      {/* Modal Card */}
-      <div
-        className="relative w-full max-w-[440px] rounded-2xl overflow-hidden shadow-2xl border border-white/10 bg-neutral-900 text-white transform transition-all duration-300 scale-100 animate-in fade-in zoom-in-95"
-        onClick={(e) => e.stopPropagation()}
-        style={{
-          backgroundImage:
-            'url("https://images.unsplash.com/photo-1542291026-7eec264c27ff?q=80&w=1200&auto=format&fit=crop")',
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-        }}
-      >
-        {/* Dark Gradient Overlay */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black via-black/55 to-black/70 pointer-events-none" />
-
-        {/* Content Container */}
-        <div className="relative z-10 p-6 sm:p-8 flex flex-col justify-between min-h-[480px]">
-          {/* Top Row: Date & Close Button */}
-          <div className="flex items-center justify-between">
-            <span className="kelme-heading text-[12px] sm:text-[13px] tracking-widest text-white/95 uppercase font-bold drop-shadow-md">
-              {isKa ? '30 ოქტომბერი – 6 ნოემბერი' : 'OCTOBER 30 – NOVEMBER 6'}
-            </span>
-            <button
-              type="button"
-              onClick={handleClose}
-              className="w-8 h-8 rounded-full bg-white/20 hover:bg-white/35 active:scale-95 transition-all text-white flex items-center justify-center text-sm font-bold cursor-pointer"
-              aria-label="დახურვა"
-            >
-              ✕
-            </button>
-          </div>
-
-          {/* Bottom Offer Block */}
-          <div className="flex flex-col gap-3.5 mt-auto">
-            {/* Tiered Orders Notice */}
-            <div className="kelme-heading text-xs sm:text-sm tracking-wide text-white/90 font-bold uppercase drop-shadow-sm">
-              {isKa
-                ? '₾500, ₾1000, ₾1500 შეკვეთებზე'
-                : 'ON ₾500, ₾1000, ₾1500 ORDERS'}
-            </div>
-
-            {/* Giant Title */}
-            <h2 className="kelme-heading text-4xl sm:text-5xl font-black tracking-tight text-white uppercase drop-shadow-lg leading-none">
-              {isKa ? 'ფასდაკლება' : 'DISCOUNT'}
-            </h2>
-
-            {/* Promo Codes */}
-            <div className="flex flex-col gap-1">
-              <div
-                onClick={() => handleCopyCode('150GEL')}
-                className="kelme-heading text-xs sm:text-[13px] font-bold tracking-wider text-white/95 bg-black/40 hover:bg-black/60 border border-white/20 rounded-md py-1.5 px-3 cursor-pointer transition-all flex items-center justify-between"
-                title={isKa ? 'დააკლიკე კოდის დასაკოპირებლად' : 'Click to copy promo code'}
-              >
-                <span>
-                  {isKa
-                    ? 'პრომო კოდი: 150GEL | 300GEL | 500GEL'
-                    : 'PROMO CODE: 150GEL | 300GEL | 500GEL'}
-                </span>
-                <span className="text-[10px] text-amber-300 font-normal">
-                  {copiedCode
-                    ? isKa
-                      ? '✓ კოპირებულია!'
-                      : '✓ Copied!'
-                    : isKa
-                    ? '📋 კოპირება'
-                    : '📋 Copy'}
-                </span>
-              </div>
-            </div>
-
-            {/* CTA Button */}
-            <div className="pt-2">
-              <Link
-                href="/collections/zapatillas-futbol-sala"
-                onClick={handleClose}
-                className="inline-block w-full text-center bg-[#1c222b] hover:bg-[#2b3543] active:scale-[0.98] text-white font-semibold py-3 px-5 rounded-lg text-sm tracking-wide transition-all shadow-xl border border-white/10"
-              >
-                {isKa ? 'სრული კოლექცია' : 'Complete Collection'}
-              </Link>
-            </div>
-          </div>
+    <Dialog label={t.sale} onClose={close} className="max-w-[440px] rounded-2xl">
+      <div className="bg-neutral-900 text-white p-6 sm:p-8 flex flex-col gap-4">
+        <div className="flex items-center justify-between">
+          <p className="kelme-heading text-[13px]">{PROMO.label[lang]}</p>
+          <CloseButton label={t.close} onClick={close} />
         </div>
+        <Image src="/cut/55147-3.webp" alt="" width={360} height={172} className="w-full h-auto" />
+        <h2 className="kelme-heading text-4xl sm:text-5xl leading-none">{t.sale}</h2>
+        <ul className="flex flex-col gap-2">
+          {PROMO.codes.map((c) => (
+            <li key={c.code} className="flex items-center justify-between gap-3 border border-white/25 rounded-md px-3 py-2 text-sm">
+              <span>
+                <strong>{c.code}</strong> – {formatMoney(c.minSubtotal)}+ {t.promoOrders}: −{formatMoney(c.amount)}
+              </span>
+              <button type="button" onClick={() => copy(c.code)} className="underline text-amber-300 py-1 cursor-pointer">
+                {copied === c.code ? t.copied : t.copy}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <Link href="/collections/all" onClick={close} className="text-center bg-white text-black font-semibold py-3 rounded-lg hover:bg-neutral-200">
+          {t.all}
+        </Link>
       </div>
-    </div>
+    </Dialog>
   );
 }

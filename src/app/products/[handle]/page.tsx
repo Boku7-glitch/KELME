@@ -1,48 +1,57 @@
-import React from 'react';
-import { Metadata } from 'next';
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { CATEGORIES } from '../../../data/storeConfig';
+import { productHandle, productHref, productTitle, totalStock } from '../../../lib/catalog';
+import { getProducts } from '../../../lib/server/products';
+import { siteUrl } from '../../../lib/site';
 import ProductDetailClient from './ProductDetailClient';
-import { getProductByHandle, ALL_STORE_PRODUCTS } from '../../../data/kelmeOfficialData';
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ handle: string }>;
-}): Promise<Metadata> {
+type Props = { params: Promise<{ handle: string }> };
+
+const find = async ({ params }: Props) => {
   const { handle } = await params;
-  const product = getProductByHandle(handle);
+  return (await getProducts()).find((p) => productHandle(p) === handle);
+};
 
-  if (!product) {
-    return {
-      title: 'Product Not Found | KELME',
-    };
-  }
+export const generateStaticParams = async () => (await getProducts()).map((p) => ({ handle: productHandle(p) }));
 
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const p = await find(props);
+  if (!p) return {};
+  const title = `KELME ${productTitle(p, 'ka')}`;
+  const description = `${title}. ${CATEGORIES[p.cat].descKa}. ფასი ${p.sale} ₾. კოდი ${p.id}.`;
   return {
-    title: `${product.title} | KELME Official`,
-    description: product.description || `Buy ${product.title} at official KELME store.`,
-    openGraph: {
-      images: [product.primaryImg],
-    },
+    title,
+    description,
+    alternates: { canonical: productHref(p) },
+    openGraph: { title, description, url: productHref(p), images: [p.img] },
   };
 }
 
-export default async function ProductDetailPage({
-  params,
-}: {
-  params: Promise<{ handle: string }>;
-}) {
-  const { handle } = await params;
-  const product = getProductByHandle(handle);
+export default async function ProductPage(props: Props) {
+  const p = await find(props);
+  if (!p) notFound();
 
-  if (!product) {
-    notFound();
-  }
-
-  // Get related products from same category
-  const related = ALL_STORE_PRODUCTS.filter(
-    (p) => p.category === product.category && p.handle !== product.handle
-  ).slice(0, 4);
-
-  return <ProductDetailClient product={product} relatedProducts={related} />;
+  // Lets Google show the price and the stock in the search results.
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: `KELME ${productTitle(p, 'ka')}`,
+    image: siteUrl() + p.img,
+    sku: p.id,
+    brand: { '@type': 'Brand', name: 'KELME' },
+    offers: {
+      '@type': 'Offer',
+      url: siteUrl() + productHref(p),
+      priceCurrency: 'GEL',
+      price: p.sale,
+      availability: `https://schema.org/${totalStock(p) > 0 ? 'InStock' : 'OutOfStock'}`,
+    },
+  };
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
+      <ProductDetailClient key={p.id} product={p} />
+    </>
+  );
 }

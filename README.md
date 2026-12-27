@@ -1,45 +1,55 @@
-# KELME საქართველო — Fullstack ონლაინ მაღაზია (Next.js 16 + Firebase)
+# KELME საქართველო — ონლაინ მაღაზია
 
-**KELME საქართველოს** ოფიციალური ონლაინ მაღაზიისა და მარაგის მართვის Fullstack პლატფორმა (`Sport Avenue · ისთ ფოინთი`), რომელიც ერთიან ეკოსისტემაშია **საფეხბურთო აკადემია ტფილისის** (`tbilisi-football-academy`) პროექტთან.
+Next.js 16 · React 19 · TypeScript · Tailwind 4 · Firebase (Firestore + Auth)
 
-## ტექნოლოგიური სტეკი (Tech Stack)
-- **Framework:** Next.js 16 (App Router, Turbopack, Route Handlers)
-- **UI & Styling:** React 19, TypeScript 5, Tailwind CSS v4, Lucide Icons
-- **Database & Backend:** Firebase v13 (Firestore & Auth) + Next.js Server API (`/api/order`, `/api/order-status`, `/api/payment-callback`)
-- **გადახდები და შეტყობინებები:** საქართველოს ბანკი (BoG Payments API), TBC Checkout, Telegram Bot, Google Sheets Webhook
-
-## პროექტის სტრუქტურა
-```text
-KELME/
-├── public/
-│   ├── img/                 # 30-ვე მოდელის ორიგინალი ფოტოები (.jpg)
-│   ├── cut/                 # გამჭვირვალე ფონზე ამოჭრილი ფოტოები ბანერებისთვის (.webp)
-│   ├── fonts/               # ქართული და ლათინური ფონტები (Noto Sans Georgian, Cabin)
-│   └── products.json        # პროდუქციის საწყისი კატალოგი და მარაგი
-├── src/
-│   ├── app/
-│   │   ├── api/
-│   │   │   ├── order/            # POST/GET/PATCH შეკვეთები, B2B მოთხოვნები, მარაგის ჯავშანი
-│   │   │   ├── order-status/     # GET შეკვეთის და გადახდის სტატუსის შემოწმება
-│   │   │   └── payment-callback/ # POST ბანკის (BoG / TBC) callback
-│   │   ├── admin/page.tsx   # მენეჯერის და მარაგის მართვის პანელი (/admin)
-│   │   ├── page.tsx         # მთავარი მაღაზია, კატალოგი, პროდუქტის გვერდი, Checkout, B2B
-│   │   ├── layout.tsx
-│   │   └── globals.css
-│   ├── components/          # Navbar, ProductCard, QuickViewDialog, CartDrawer, SearchOverlay, SizeGuideDialog, Footer
-│   ├── context/             # StoreContext (კალათა, ფილტრები, Firebase სინქრონიზაცია)
-│   ├── data/                # storeConfig.ts, initialProducts.ts
-│   ├── lib/
-│   │   ├── firebase/        # config.ts, service.ts (Firestore CRUD)
-│   │   └── server/          # core.ts, payments.ts, notify.ts, store.ts
-│   └── types/               # store.ts
-├── data/მარაგი.xlsx         # Excel-ის მარაგის შაბლონი
-└── tools/                   # Python სკრიპტები Excel-იდან მარაგის განახლებისთვის
-```
-
-## გაშვება ლოკალურად
 ```bash
-npm run dev
+npm install
+npm run dev      # http://localhost:3001
 ```
-საიტი გაიხსნება მისამართზე: `http://localhost:3001` (რათა პარალელურად `http://localhost:3000`-ზე `tbilisi-football-academy`-სთან ერთად იმუშაოს).
-ადმინ პანელი: `http://localhost:3001/admin`
+
+Firebase-ის გარეშეც იხსნება: კატალოგი ჩანს `src/data/products.json`-იდან, მაგრამ შეკვეთა, ანგარიშები და ადმინ პანელი გამორთულია.
+
+## Firebase-ის ჩართვა (ერთხელ)
+
+1. [console.firebase.google.com](https://console.firebase.google.com) → **Create a project**. გააკეთე ცალკე პროექტი მაღაზიისთვის: აკადემიის პროექტში ეს წესები აკადემიის საიტს გააჩერებს.
+2. **Firestore Database → Create database** → *production mode*, რეგიონი `europe-west3`.
+3. **Firestore → Rules** → ჩასვი `firestore.rules`-ის ტექსტი → **Publish**.
+4. **Authentication → Get started → Email/Password → Enable**.
+5. **Project settings → General → Your apps → Web (`</>`)** → მნიშვნელობები ჩაწერე `.env.local`-ში (სია: `.env.example`).
+6. **Project settings → Service accounts → Generate new private key** → JSON ფაილიდან `client_email` და `private_key` ჩაწერე `.env.local`-ში. ეს გასაღები საიდუმლოა: არ ატვირთო GitHub-ზე და არავის გაუგზავნო.
+7. კატალოგის ატვირთვა: `npm run seed`
+8. დარეგისტრირდი საიტზე (`/account/register`), შემდეგ: `npm run make-admin -- შენი@ელფოსტა`. გამოდი და თავიდან შედი → `/admin`.
+
+ჰოსტინგზე (მაგ. Vercel) იგივე ცვლადები დაამატე *Environment Variables*-ში, `SITE_URL`-თან ერთად. Firebase-ში **Authentication → Settings → Authorized domains**-ს დაუმატე საიტის დომენი.
+
+## როგორ მუშაობს
+
+- ბრაუზერი ბაზას პირდაპირ ვერ ეხება. ყველაფერი გადის `/api`-ზე, ბაზაში წერს მხოლოდ სერვერი (`src/lib/server`).
+- ფასს და მარაგს ყოველთვის სერვერი ითვლის. ბოლო წყვილს ორი ადამიანი ვერ იყიდის.
+- შეკვეთის გაუქმება ადმინ პანელში წყვილს მარაგში აბრუნებს.
+- ადმინი არის მომხმარებელი, რომელსაც აქვს `kelmeAdmin` (`npm run make-admin`).
+
+| კოლექცია | რა ინახება |
+| --- | --- |
+| `kelme_products` | კატალოგი, ფასები, მარაგი |
+| `kelme_orders` | შეკვეთები |
+| `kelme_users` | პროფილები |
+| `kelme_team_leads` | გუნდური მოთხოვნები |
+| `kelme_subscribers` | სიახლეების გამომწერები |
+| `kelme_limits` | სპამისგან დაცვა. ძველები რომ თავისით წაიშალოს: Firestore → TTL → ველი `expireAt` |
+
+## სად რა იცვლება
+
+- მისამართი, ტელეფონი, მიწოდების ფასი, აქციის თარიღები და კოდები: `src/data/storeConfig.ts`
+- ტექსტები (ქართული/ინგლისური): `src/data/strings.ts`, `src/data/infoPages.ts`
+- მთავარი გვერდის ბანერები და სიახლეები: `src/data/content.ts`
+- მარაგი და ფასები: `/admin`, ან Excel-იდან `python tools/update_stock.py` და შემდეგ `npm run seed -- --update` (Excel-ის მარაგი ბაზისას გადაეწერება)
+
+## შემოწმება
+
+```bash
+npm run lint
+npm run typecheck
+npm test
+npm run test:db   # API ნამდვილ ბაზასთან, Firebase ემულატორში. სჭირდება Java 21+
+```

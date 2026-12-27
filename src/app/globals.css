@@ -70,6 +70,11 @@ body {
   text-transform: uppercase;
   letter-spacing: -0.05em;
 }
+/* The tight Latin spacing makes Georgian words run together. */
+:lang(ka) .kelme-heading {
+  letter-spacing: -0.02em;
+  word-spacing: 0.06em;
+}
 
 /* Hide scrollbars on horizontal carousels */
 .no-scrollbar::-webkit-scrollbar {
@@ -121,26 +126,6 @@ body {
     opacity: 1;
     transform: translateX(0);
   }
-}
-
-/* 2. Circular progress ring on active hero slideshow dot */
-@keyframes animateCircularProgress {
-  0% {
-    stroke-dashoffset: 20.420352248335;
-  }
-  100% {
-    stroke-dashoffset: 0;
-  }
-}
-
-.kelme-circular-progress {
-  transform: rotate(-90deg);
-}
-
-.kelme-circular-progress .progress-ring {
-  stroke-dasharray: 20.420352248335;
-  stroke-dashoffset: 20.420352248335;
-  animation: animateCircularProgress 4.5s linear forwards;
 }
 
 /* 3. Hero Slideshow image scale(1.2 -> 1) + content staggered rise */
@@ -347,7 +332,7 @@ body {
 .kelme-quick-add-btn {
   background: #000000;
   color: #ffffff;
-  padding: 0.625rem;
+  padding: 0.875rem;
   border-radius: 9999px;
   opacity: 0;
   transform: translate(-50%, 5px);
@@ -524,38 +509,45 @@ body {
   animation: kelmeCartBadgeBounce 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
-/* Smooth Interactive Card Hover */
-.kelme-product-card {
-  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+/* Dialogs (src/components/Dialog.tsx) */
+.kelme-dialog::backdrop {
+  background: rgb(0 0 0 / 0.5);
+  animation: kelmeOverlayFadeIn 0.3s ease;
+}
+html:has(dialog[open]) {
+  overflow: hidden;
 }
 
-.kelme-product-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
+.kelme-pill-btn:disabled {
+  opacity: 0.45;
+  pointer-events: none;
 }
 
-.kelme-product-card-img {
-  transition: transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-}
-
-.kelme-product-card:hover .kelme-product-card-img {
-  transform: scale(1.05);
-}
-
-/* Shimmer pulse for badges */
-@keyframes kelmeBadgeShimmer {
-  0% {
-    opacity: 0.9;
-  }
-  50% {
+/* Touch screens have no hover, and the keyboard needs to see what it reaches. */
+@media (hover: none) {
+  .kelme-quick-add-btn {
     opacity: 1;
-  }
-  100% {
-    opacity: 0.9;
+    transform: translate(-50%, 0);
   }
 }
-
-.kelme-badge-pulse {
-  animation: kelmeBadgeShimmer 2s ease-in-out infinite;
+.kelme-quick-add-btn:focus-visible,
+.kelme-circle-btn:focus-visible {
+  opacity: 1;
+}
+:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  .kelme-dialog::backdrop {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
